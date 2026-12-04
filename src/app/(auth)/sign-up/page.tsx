@@ -6,7 +6,7 @@ export default function SignUpPage() {
     <AuthShell
       mode="sign-up"
       title="Create your account"
-      description="One account unlocks both EKO TV and The City TV."
+      description="One account unlocks EKO TV and The City TV on Tasiri House."
     >
       <SignUpForm />
     </AuthShell>

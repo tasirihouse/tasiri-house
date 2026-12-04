@@ -86,7 +86,7 @@ export function SiteHeader({
         .filter(Boolean)
         .slice(0, 2)
         .map((part) => part[0]?.toUpperCase() ?? "")
-        .join("") || "EK"
+        .join("") || "TH"
     : null;
 
   const searchResults = useMemo(() => {
@@ -154,7 +154,7 @@ export function SiteHeader({
                     : "text-ink",
                 )}
               >
-                PLAYFORM
+                Tasiri House
               </span>
               <span
                 className="bg-eko inline-flex size-5 items-center justify-center rounded-full text-white shadow-xs transition-transform group-hover:scale-105"
@@ -558,11 +558,11 @@ export function SiteHeader({
         <DialogContent className="border-hairline bg-linen p-0 sm:max-w-lg">
           <DialogHeader className="border-hairline border-b px-4 pt-4 pb-3">
             <DialogTitle className="font-display text-ink text-xl">
-              Search PLAYFORM
+              Search Tasiri House
             </DialogTitle>
             <DialogDescription className="text-slate text-xs">
               Find originals, series, documentaries, and live channels across
-              EKO TV & City TV.
+              Tasiri House — EKO TV & City TV.
             </DialogDescription>
             <div className="relative mt-2">
               <Search className="text-slate pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />

@@ -40,8 +40,8 @@ export async function sendAuthEmail(input: {
   const resend = new Resend(env.RESEND_API_KEY);
   const subject =
     input.kind === "email-verification"
-      ? "Verify your EKO TV / City TV email"
-      : "Reset your EKO TV / City TV password";
+      ? "Verify your Tasiri House email"
+      : "Reset your Tasiri House password";
 
   const react =
     input.kind === "email-verification"

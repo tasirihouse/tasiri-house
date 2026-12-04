@@ -21,9 +21,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "PLAYFORM — EKO TV & The City TV",
+  title: "Tasiri House — EKO TV & The City TV",
   description:
-    "One account across EKO TV and The City TV — Nigerian stories, documentaries and live channels.",
+    "Tasiri House — Nigerian stories, documentaries and live channels across EKO TV and The City TV.",
 };
 
 export default function RootLayout({

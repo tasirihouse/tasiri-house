@@ -8,7 +8,7 @@ import { prisma } from "@/lib/prisma";
 import { sendAuthEmail } from "@/server/email";
 
 export const auth = betterAuth({
-  appName: "EKO TV / City TV",
+  appName: "Tasiri House",
   baseURL: env.BETTER_AUTH_URL,
   secret: env.BETTER_AUTH_SECRET,
   database: prismaAdapter(prisma, { provider: "postgresql" }),
@@ -70,7 +70,7 @@ export const auth = betterAuth({
   },
   plugins: [
     twoFactor({
-      issuer: "EKO TV / City TV",
+      issuer: "Tasiri House",
     }),
     nextCookies(), // must be last
   ],

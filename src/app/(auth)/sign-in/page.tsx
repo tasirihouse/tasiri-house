@@ -6,7 +6,7 @@ export default function SignInPage() {
     <AuthShell
       mode="sign-in"
       title="Welcome back"
-      description="Sign in with your shared EKO TV & The City TV pass."
+      description="Sign in to your Tasiri House account."
     >
       <SignInForm />
     </AuthShell>

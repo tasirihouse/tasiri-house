@@ -243,7 +243,7 @@ export function SignUpForm() {
           </>
         ) : (
           <>
-            Create PLAYFORM account
+            Create Tasiri House account
             <ArrowRight className="ml-2 size-4" />
           </>
         )}

@@ -1,4 +1,4 @@
-// EKO TV / City TV — Foundation schema
+// Tasiri House — Foundation schema
 // Prisma ORM 7 + Neon PostgreSQL
 
 generator client {

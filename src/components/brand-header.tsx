@@ -131,10 +131,10 @@ export function BrandHeader({
               <Link
                 href="/"
                 className="inline-flex items-center gap-1 rounded-full border border-[var(--brand-border)] px-2 py-0.5 text-[10px] font-bold tracking-wider text-[var(--brand-muted)] uppercase transition hover:border-[var(--brand-primary)] hover:text-[var(--brand-ink)]"
-                aria-label="Back to PLAYFORM home"
+                aria-label="Back to Tasiri House home"
               >
                 <Play className="size-2.5 fill-current" />
-                <span className="hidden sm:inline">PLAYFORM</span>
+                <span className="hidden sm:inline">Tasiri House</span>
               </Link>
 
               <Link
@@ -403,7 +403,7 @@ export function BrandHeader({
                   onClick={() => setMobileOpen(false)}
                   className="flex h-11 items-center justify-center rounded-lg border border-[var(--brand-border)] text-xs font-semibold text-[var(--brand-ink)]"
                 >
-                  PLAYFORM Hub
+                  Tasiri House Hub
                 </Link>
                 <Link
                   href={brandHref(sister.slug)}

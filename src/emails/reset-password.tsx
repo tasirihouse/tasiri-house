@@ -20,14 +20,14 @@ export function ResetPasswordEmail({
   return (
     <Html>
       <Head />
-      <Preview>Reset your EKO TV / City TV password</Preview>
+      <Preview>Reset your Tasiri House password</Preview>
       <Body style={main}>
         <Container style={container}>
           <Heading style={heading}>Reset your password</Heading>
           <Text style={text}>Hi {name},</Text>
           <Text style={text}>
-            We received a request to reset the password for your shared EKO TV /
-            City TV account. This link expires soon.
+            We received a request to reset the password for your Tasiri House
+            account. This link expires soon.
           </Text>
           <Section style={buttonSection}>
             <Button href={url} style={button}>

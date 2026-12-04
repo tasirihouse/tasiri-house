@@ -31,7 +31,7 @@ export function SiteFooter({ brand }: { brand?: BrandSlug }) {
                 href="/"
                 className="text-[var(--brand-muted)] transition hover:text-[var(--brand-ink)]"
               >
-                A PLAYFORM Station
+                A Tasiri House Station
               </Link>
             </>
           ) : (
@@ -40,7 +40,7 @@ export function SiteFooter({ brand }: { brand?: BrandSlug }) {
                 href="/"
                 className="text-ink font-extrabold tracking-[-0.02em]"
               >
-                PLAYFORM
+                Tasiri House
               </Link>
               <span className="text-slate/50" aria-hidden="true">
                 •
@@ -72,7 +72,7 @@ export function SiteFooter({ brand }: { brand?: BrandSlug }) {
                 href="/"
                 className="transition hover:text-[var(--brand-ink)]"
               >
-                PLAYFORM Hub
+                Tasiri House Hub
               </Link>
             </>
           ) : (
@@ -95,7 +95,7 @@ export function SiteFooter({ brand }: { brand?: BrandSlug }) {
                 : "text-ink font-semibold"
             }
           >
-            © 2026 PLAYFORM Media
+            © 2026 Tasiri House
           </span>
         </nav>
       </div>

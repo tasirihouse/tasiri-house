@@ -146,7 +146,7 @@ export function LiveTv({
                   On Air Now: {selectedChannel.program}
                 </DialogTitle>
                 <DialogDescription className="text-slate text-sm">
-                  24/7 live stream across the PLAYFORM{" "}
+                  24/7 live stream across the Tasiri House{" "}
                   {selectedChannel.brand === "eko" ? "EKO TV" : "City TV"}{" "}
                   broadcast network.
                 </DialogDescription>

@@ -14,14 +14,14 @@ export function VerifyEmail({ name, url }: { name: string; url: string }) {
   return (
     <Html>
       <Head />
-      <Preview>Verify your EKO TV / City TV email</Preview>
+      <Preview>Verify your Tasiri House email</Preview>
       <Body style={main}>
         <Container style={container}>
           <Heading style={heading}>Verify your email</Heading>
           <Text style={text}>Hi {name},</Text>
           <Text style={text}>
-            Confirm your email address to finish creating your shared EKO TV /
-            City TV account.
+            Confirm your email address to finish creating your Tasiri House
+            account.
           </Text>
           <Section style={buttonSection}>
             <Button href={url} style={button}>

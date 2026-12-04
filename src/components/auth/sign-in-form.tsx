@@ -151,14 +151,14 @@ export function SignInForm() {
           </>
         ) : (
           <>
-            Sign in to PLAYFORM
+            Sign in to Tasiri House
             <ArrowRight className="ml-2 size-4" />
           </>
         )}
       </Button>
 
       <p className="text-slate text-center text-xs">
-        New to EKO TV &amp; The City TV?{" "}
+        New to Tasiri House?{" "}
         <Link
           href="/sign-up"
           className="text-eko font-semibold underline-offset-4 hover:underline"

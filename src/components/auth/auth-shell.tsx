@@ -41,7 +41,7 @@ export function AuthShell({
         <div className="relative z-10 flex items-center justify-between gap-4">
           <Link href="/" className="group flex items-center gap-2">
             <span className="text-xl font-extrabold tracking-[-0.03em] text-white">
-              PLAYFORM
+              Tasiri House
             </span>
             <span
               className="bg-eko inline-flex size-5 items-center justify-center rounded-full text-white shadow-xs transition-transform group-hover:scale-105"
@@ -75,7 +75,7 @@ export function AuthShell({
           <h2 className="font-display text-4xl leading-[1.06] font-bold tracking-tight text-white xl:text-5xl">
             {isSignUp
               ? "Join West Africa’s dual-station streaming home."
-              : "One pass across EKO TV and The City TV."}
+              : "One Tasiri House pass across EKO TV and The City TV."}
           </h2>
 
           <p className="text-sm leading-relaxed text-white/80 xl:text-base">
@@ -107,7 +107,7 @@ export function AuthShell({
         <header className="mx-auto flex w-full max-w-[440px] items-center justify-between lg:hidden">
           <Link href="/" className="flex items-center gap-2">
             <span className="text-ink text-lg font-extrabold tracking-[-0.03em]">
-              PLAYFORM
+              Tasiri House
             </span>
             <span
               className="bg-eko inline-flex size-5 items-center justify-center rounded-full text-white"
@@ -163,7 +163,7 @@ export function AuthShell({
 
           <div className="border-hairline bg-linen rounded-2xl border p-6 shadow-sm sm:p-8">
             <div className="mb-6 space-y-1.5">
-              <p className="label-caps text-eko">PLAYFORM Account</p>
+              <p className="label-caps text-eko">Tasiri House Account</p>
               <h1 className="font-display text-ink text-2xl font-bold tracking-tight sm:text-3xl">
                 {title}
               </h1>
@@ -179,12 +179,12 @@ export function AuthShell({
 
           <div className="text-slate mt-5 flex items-center justify-center gap-2 text-xs">
             <ShieldCheck className="text-eko size-3.5" />
-            <span>Protected session across EKO TV &amp; The City TV</span>
+            <span>Protected session across Tasiri House</span>
           </div>
         </main>
 
         <footer className="text-slate mx-auto flex w-full max-w-[440px] flex-wrap items-center justify-between gap-2 text-[11px]">
-          <span>© 2026 PLAYFORM Media</span>
+          <span>© 2026 Tasiri House</span>
           <div className="flex items-center gap-3">
             <Link href="/eko" className="hover:text-eko">
               EKO TV

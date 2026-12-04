@@ -27,7 +27,7 @@ export async function generateMetadata({
   if (!isBrandSlug(slug)) return {};
   const brand = getBrandTheme(slug);
   return {
-    title: `${brand.name} — PLAYFORM`,
+    title: `${brand.name} — Tasiri House`,
     description: brand.description,
   };
 }

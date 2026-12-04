@@ -42,7 +42,7 @@ function cardMeta(item: TrendingItem) {
 export function TrendingRail({
   items = defaultTrending,
   brand,
-  title = "Trending on PLAYFORM",
+  title = "Trending on Tasiri House",
 }: {
   items?: TrendingItem[];
   brand?: BrandSlug;
