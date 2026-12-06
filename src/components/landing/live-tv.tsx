@@ -43,6 +43,8 @@ export function LiveTv({
     null,
   );
 
+  if (channels.length === 0) return null;
+
   return (
     <>
       <section

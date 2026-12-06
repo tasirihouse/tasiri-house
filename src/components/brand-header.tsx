@@ -22,6 +22,7 @@ import {
   getBrandTheme,
   type BrandTheme,
 } from "@/lib/brands";
+import type { CatalogueSearchHit } from "@/lib/catalogue-search";
 import {
   continueWatching,
   liveChannels,
@@ -48,9 +49,11 @@ import { cn } from "@/lib/utils";
 export function BrandHeader({
   brand,
   user,
+  searchHits,
 }: {
   brand: BrandTheme;
   user: { name?: string | null; email: string } | null;
+  searchHits?: CatalogueSearchHit[];
 }) {
   const router = useRouter();
   const sister = getBrandTheme(brand.sister);
@@ -76,7 +79,7 @@ export function BrandHeader({
 
   const searchResults = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const scoped = [
+    const scoped = searchHits ?? [
       ...trending
         .filter((item) => item.brand === brand.slug || item.brand === "both")
         .map((item) => ({
@@ -118,7 +121,7 @@ export function BrandHeader({
           entry.badge.toLowerCase().includes(q),
       )
       .slice(0, 8);
-  }, [brand.shortName, brand.slug, query]);
+  }, [brand.shortName, brand.slug, query, searchHits]);
 
   const stations = brandSlugs.map((slug) => getBrandTheme(slug));
 

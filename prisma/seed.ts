@@ -1,11 +1,14 @@
 import "dotenv/config";
 
+import { createHash, randomBytes } from "node:crypto";
 import { PrismaNeon } from "@prisma/adapter-neon";
 import { PrismaClient } from "../src/generated/prisma/client";
 import {
   BUILT_IN_ROLES,
   PERMISSION_KEYS,
 } from "../src/server/auth/permissions";
+import { sendAuthEmail } from "../src/server/email/deliver";
+import { seedCatalogue } from "./seed-catalogue";
 
 const adapter = new PrismaNeon({
   connectionString: process.env.DATABASE_URL!,
@@ -91,55 +94,63 @@ async function syncBuiltInRoles() {
   }
 }
 
-async function grantSuperAdminIfReady() {
-  const email = process.env.SEED_SUPER_ADMIN_EMAIL?.trim();
+async function ensureCmsBootstrapInvite() {
+  const email = process.env.SEED_SUPER_ADMIN_EMAIL?.trim().toLowerCase();
   if (!email) {
-    console.log("SEED_SUPER_ADMIN_EMAIL not set — skipping super_admin grant.");
-    return;
-  }
-
-  const user = await prisma.user.findUnique({ where: { email } });
-  if (!user) {
     console.log(
-      `No user found for ${email}. Sign up and verify the email first, then re-run the seed.`,
+      "SEED_SUPER_ADMIN_EMAIL not set — skipping CMS bootstrap invite.",
     );
     return;
   }
 
-  const role = await prisma.role.findUnique({ where: { key: "super_admin" } });
-  if (!role) {
-    throw new Error("super_admin role missing after sync");
-  }
-
-  const existing = await prisma.userRole.findFirst({
-    where: {
-      userId: user.id,
-      roleId: role.id,
-      brandId: null,
-    },
-  });
-
-  if (existing) {
-    console.log(`User ${email} already has global super_admin.`);
+  const staff = await prisma.staffUser.findUnique({ where: { email } });
+  if (staff) {
+    console.log(`CMS account already exists for ${email}.`);
     return;
   }
 
-  await prisma.userRole.create({
+  const pending = await prisma.staffInvite.findFirst({
+    where: { email, acceptedAt: null, expiresAt: { gt: new Date() } },
+  });
+  if (pending) {
+    console.log(`A CMS invite for ${email} is already pending.`);
+    return;
+  }
+
+  const token = randomBytes(32).toString("base64url");
+  await prisma.staffInvite.create({
     data: {
-      userId: user.id,
-      roleId: role.id,
-      brandId: null,
+      email,
+      name: "Platform admin",
+      roleKey: "super_admin",
+      tokenHash: createHash("sha256").update(token).digest("hex"),
+      expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
     },
   });
 
-  console.log(`Granted global super_admin to ${email}.`);
+  const base = (
+    process.env.NEXT_PUBLIC_APP_URL ||
+    process.env.BETTER_AUTH_URL ||
+    "http://localhost:3008"
+  ).replace(/\/$/, "");
+  const url = `${base}/cms/accept-invite?token=${token}`;
+  const sent = await sendAuthEmail({
+    kind: "staff-invite",
+    to: email,
+    name: "Platform admin",
+    url,
+  });
+  console.log(
+    `CMS invite emailed to ${email} via ${sent.mode}${sent.id ? ` (${sent.id})` : ""}.\n${url}`,
+  );
 }
 
 async function main() {
   await upsertBrands();
   await upsertPermissions();
   await syncBuiltInRoles();
-  await grantSuperAdminIfReady();
+  await ensureCmsBootstrapInvite();
+  await seedCatalogue(prisma);
   console.log("Seed complete.");
 }
 

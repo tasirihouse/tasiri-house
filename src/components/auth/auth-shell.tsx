@@ -11,10 +11,11 @@ export function AuthShell({
 }: {
   title: string;
   description?: string;
-  mode?: "sign-in" | "sign-up";
+  mode?: "sign-in" | "sign-up" | "cms";
   children: React.ReactNode;
 }) {
   const isSignUp = mode === "sign-up";
+  const isCms = mode === "cms";
 
   return (
     <div className="bg-canvas text-ink grid min-h-dvh flex-1 lg:grid-cols-12">
@@ -73,9 +74,11 @@ export function AuthShell({
           </div>
 
           <h2 className="font-display text-4xl leading-[1.06] font-bold tracking-tight text-white xl:text-5xl">
-            {isSignUp
-              ? "Join West Africa’s dual-station streaming home."
-              : "One Tasiri House pass across EKO TV and The City TV."}
+            {isCms
+              ? "Staff access for EKO TV and The City TV."
+              : isSignUp
+                ? "Join West Africa’s dual-station streaming home."
+                : "One Tasiri House pass across EKO TV and The City TV."}
           </h2>
 
           <p className="text-sm leading-relaxed text-white/80 xl:text-base">
@@ -126,7 +129,7 @@ export function AuthShell({
         </header>
 
         <main className="mx-auto my-auto w-full max-w-[440px] py-6 sm:py-10">
-          {mode && (
+          {mode && mode !== "cms" && (
             <div
               role="tablist"
               aria-label="Authentication mode"
@@ -163,7 +166,9 @@ export function AuthShell({
 
           <div className="border-hairline bg-linen rounded-2xl border p-6 shadow-sm sm:p-8">
             <div className="mb-6 space-y-1.5">
-              <p className="label-caps text-eko">Tasiri House Account</p>
+              <p className="label-caps text-eko">
+                {isCms ? "Staff CMS" : "Tasiri House Account"}
+              </p>
               <h1 className="font-display text-ink text-2xl font-bold tracking-tight sm:text-3xl">
                 {title}
               </h1>

@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useMemo, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import {
   Bookmark,
   ChevronRight,
@@ -17,7 +17,6 @@ import { toast } from "sonner";
 import { ContentUnlockDialog } from "@/components/player/content-unlock-dialog";
 import type { BrandTheme } from "@/lib/brands";
 import {
-  getRelatedWatchTitles,
   titleHref,
   watchHref,
   type WatchEpisode,
@@ -28,19 +27,16 @@ import { cn } from "@/lib/utils";
 export function TitleDetail({
   brand,
   title,
+  related,
 }: {
   brand: BrandTheme;
   title: WatchTitle;
+  related: WatchTitle[];
 }) {
   const [synopsisOpen, setSynopsisOpen] = useState(false);
   const [saved, setSaved] = useState(false);
   const [liked, setLiked] = useState(false);
   const [lockedEpisode, setLockedEpisode] = useState<WatchEpisode | null>(null);
-
-  const related = useMemo(
-    () => getRelatedWatchTitles(brand.slug, title, 8),
-    [brand.slug, title],
-  );
 
   const shortSynopsis =
     title.synopsis.length > 180

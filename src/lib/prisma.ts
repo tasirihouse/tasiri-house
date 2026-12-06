@@ -15,7 +15,11 @@ function createPrismaClient() {
   return new PrismaClient({ adapter });
 }
 
-export const prisma = globalForPrisma.prisma ?? createPrismaClient();
+// Dev keeps one client on globalThis. After `prisma generate` that instance
+// is missing new models, so replace it when the catalogue delegate is absent.
+const cached = globalForPrisma.prisma;
+export const prisma =
+  cached && "title" in cached ? cached : createPrismaClient();
 
 if (process.env.NODE_ENV !== "production") {
   globalForPrisma.prisma = prisma;

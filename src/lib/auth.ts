@@ -1,7 +1,9 @@
+import { dash } from "@better-auth/infra";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
 import { twoFactor } from "better-auth/plugins";
+import { authBaseURL } from "@/lib/auth-base";
 import { env } from "@/lib/env";
 import { hashPassword, verifyPassword } from "@/lib/password";
 import { prisma } from "@/lib/prisma";
@@ -9,7 +11,9 @@ import { sendAuthEmail } from "@/server/email";
 
 export const auth = betterAuth({
   appName: "Tasiri House",
-  baseURL: env.BETTER_AUTH_URL,
+  // www is the host that serves this app. The apex domain 308s to www, and
+  // the Better Auth dashboard does not follow that redirect.
+  baseURL: authBaseURL,
   secret: env.BETTER_AUTH_SECRET,
   database: prismaAdapter(prisma, { provider: "postgresql" }),
   user: {
@@ -71,6 +75,9 @@ export const auth = betterAuth({
   plugins: [
     twoFactor({
       issuer: "Tasiri House",
+    }),
+    dash({
+      apiKey: env.BETTER_AUTH_API_KEY,
     }),
     nextCookies(), // must be last
   ],

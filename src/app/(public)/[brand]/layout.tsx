@@ -8,6 +8,7 @@ import {
   isBrandSlug,
   type BrandTheme,
 } from "@/lib/brands";
+import { getCatalogueSearch } from "@/server/catalogue/read";
 import { getSession } from "@/server/auth/session";
 
 export const instant = false;
@@ -76,6 +77,7 @@ export default async function BrandLayout({
   if (!isBrandSlug(slug)) notFound();
 
   const brand = getBrandTheme(slug);
+  const searchHits = await getCatalogueSearch(slug);
 
   return (
     <div
@@ -86,6 +88,7 @@ export default async function BrandLayout({
     >
       <BrandHeader
         brand={brand}
+        searchHits={searchHits}
         user={
           session
             ? { name: session.user.name, email: session.user.email }

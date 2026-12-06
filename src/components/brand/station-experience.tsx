@@ -28,8 +28,13 @@ function episodeFromContinue(item: ContinueItem) {
   return Number.isFinite(value) ? value : undefined;
 }
 
-function stationTitleHref(brandSlug: BrandTheme["slug"], itemId: string) {
-  const slug = resolveWatchSlug(itemId);
+function stationTitleHref(
+  brandSlug: BrandTheme["slug"],
+  item: Pick<TrendingItem, "id" | "href" | "homeBrand">,
+) {
+  if (item.homeBrand && item.homeBrand !== brandSlug) return `/${brandSlug}`;
+  if (item.href) return item.href;
+  const slug = resolveWatchSlug(item.id);
   if (!slug) return `/${brandSlug}`;
   const owned = getWatchTitle(slug);
   // Brand pages only deep-link titles that belong to this station.
@@ -93,6 +98,7 @@ export function StationExperience({
     () =>
       catalogue.filter((item) => {
         if (item.brand !== brand.slug) return false;
+        if (item.homeBrand) return item.homeBrand === brand.slug;
         const watch = getWatchTitle(item.id);
         return !watch || watch.brand === brand.slug;
       }),
@@ -408,9 +414,11 @@ export function StationExperience({
           ) : (
             <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {filteredCatalogue.map((item) => {
-                const watch = getWatchTitle(item.id);
-                const likes = watch?.likesLabel ?? "—";
-                const views = watch?.viewsLabel ?? item.meta;
+                const watch = item.likesLabel
+                  ? undefined
+                  : getWatchTitle(item.id);
+                const likes = item.likesLabel ?? watch?.likesLabel ?? "—";
+                const views = item.viewsLabel ?? watch?.viewsLabel ?? item.meta;
                 const blurb =
                   item.synopsis.length > 90
                     ? `${item.synopsis.slice(0, 90).trimEnd()}…`
@@ -419,7 +427,7 @@ export function StationExperience({
                 return (
                   <Link
                     key={item.id}
-                    href={stationTitleHref(brand.slug, item.id)}
+                    href={stationTitleHref(brand.slug, item)}
                     className="group bg-hero relative aspect-[16/10] w-full overflow-hidden rounded-lg border border-[var(--brand-border)] text-left transition duration-300 focus-visible:outline-none"
                   >
                     <Image

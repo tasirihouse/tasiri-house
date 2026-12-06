@@ -30,8 +30,12 @@ model Brand {
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
 
-  userRoles UserRole[]
-  auditLogs AuditLog[]
+  userRoles     UserRole[]
+  auditLogs     AuditLog[]
+  staffInvites  StaffInvite[]
+  titles        Title[]
+  placements    HomepagePlacement[]
+  liveChannels  LiveChannel[]
 }
 
 // --- Better Auth core tables ---
@@ -48,12 +52,8 @@ model User {
   status           UserStatus @default(ACTIVE)
   twoFactorEnabled Boolean?   @default(false)
 
-  sessions  Session[]
-  accounts  Account[]
-  twoFactors TwoFactor[]
-  userRoles UserRole[]
-  grantedRoles UserRole[] @relation("RoleGrantedBy")
-  auditLogs AuditLog[]
+  sessions Session[]
+  accounts Account[]
 
   @@unique([email])
   @@map("user")
@@ -107,19 +107,112 @@ model Verification {
   @@map("verification")
 }
 
+// Shared by viewer auth and CMS auth. Better Auth addresses this table by the
+// fixed model name "twoFactor", so the user id is not a foreign key: viewer
+// ids and staff ids both live here, and they come from different tables.
 model TwoFactor {
-  id                     String    @id
-  secret                 String
-  backupCodes            String
-  userId                 String
-  user                   User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  verified               Boolean?  @default(true)
-  failedVerificationCount Int?     @default(0)
-  lockedUntil            DateTime?
+  id                      String    @id
+  secret                  String
+  backupCodes             String
+  userId                  String
+  verified                Boolean?  @default(true)
+  failedVerificationCount Int?      @default(0)
+  lockedUntil             DateTime?
 
   @@index([secret])
   @@index([userId])
   @@map("twoFactor")
+}
+
+// --- CMS staff identity. Separate from viewer `user` accounts. ---
+
+model StaffUser {
+  id               String     @id
+  name             String
+  email            String
+  emailVerified    Boolean    @default(false)
+  image            String?
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+  status           UserStatus @default(ACTIVE)
+  twoFactorEnabled Boolean?   @default(false)
+
+  sessions     StaffSession[]
+  accounts     StaffAccount[]
+  userRoles    UserRole[]
+  grantedRoles UserRole[]     @relation("RoleGrantedBy")
+  auditLogs    AuditLog[]
+  invitesSent  StaffInvite[]  @relation("InviteSentBy")
+
+  @@unique([email])
+  @@map("staff_user")
+}
+
+model StaffSession {
+  id        String   @id
+  expiresAt DateTime
+  token     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      StaffUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([token])
+  @@index([userId])
+  @@map("staff_session")
+}
+
+model StaffAccount {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  StaffUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("staff_account")
+}
+
+model StaffVerification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("staff_verification")
+}
+
+model StaffInvite {
+  id          String    @id @default(cuid())
+  email       String
+  name        String
+  roleKey     String
+  brandId     String?
+  tokenHash   String    @unique
+  expiresAt   DateTime
+  acceptedAt  DateTime?
+  invitedById String?
+  createdAt   DateTime  @default(now())
+
+  brand     Brand?     @relation(fields: [brandId], references: [id], onDelete: Cascade)
+  invitedBy StaffUser? @relation("InviteSentBy", fields: [invitedById], references: [id], onDelete: SetNull)
+
+  @@index([email])
+  @@map("staff_invite")
 }
 
 // --- RBAC ---
@@ -160,10 +253,10 @@ model UserRole {
   grantedBy String?
   createdAt DateTime @default(now())
 
-  user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  role    Role   @relation(fields: [roleId], references: [id], onDelete: Cascade)
-  brand   Brand? @relation(fields: [brandId], references: [id], onDelete: Cascade)
-  granter User?  @relation("RoleGrantedBy", fields: [grantedBy], references: [id], onDelete: SetNull)
+  user    StaffUser  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role    Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  brand   Brand?     @relation(fields: [brandId], references: [id], onDelete: Cascade)
+  granter StaffUser? @relation("RoleGrantedBy", fields: [grantedBy], references: [id], onDelete: SetNull)
 
   // Note: Postgres treats NULLs as distinct, so a partial unique index for
   // brandId IS NULL is added in the foundation migration SQL.
@@ -184,6 +277,15 @@ model RateLimit {
   @@map("rateLimit")
 }
 
+model StaffRateLimit {
+  id          String @id
+  key         String @unique
+  count       Int
+  lastRequest BigInt
+
+  @@map("staff_rate_limit")
+}
+
 // --- Audit ---
 
 model AuditLog {
@@ -199,10 +301,155 @@ model AuditLog {
   ip         String?
   createdAt  DateTime @default(now())
 
-  actor User?  @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  actor StaffUser? @relation(fields: [actorId], references: [id], onDelete: SetNull)
   brand Brand? @relation(fields: [brandId], references: [id], onDelete: SetNull)
 
   @@index([entityType, entityId])
   @@index([actorId, createdAt])
   @@index([createdAt])
+}
+
+// --- Catalogue. Matches the public title and watch pages. ---
+
+enum TitleKind {
+  SERIES
+  SINGLE
+}
+
+enum VideoOrientation {
+  PORTRAIT
+  LANDSCAPE
+}
+
+enum TitleStatus {
+  DRAFT
+  IN_REVIEW
+  SCHEDULED
+  PUBLISHED
+  ARCHIVED
+}
+
+enum ContentCategory {
+  DRAMA
+  THRILLER
+  COMEDY
+  DOCUMENTARY
+  ACTION
+  MYSTERY
+  MUSIC
+  ROMANCE
+}
+
+enum PlacementSurface {
+  HERO
+  TRENDING
+}
+
+model Title {
+  id           String           @id @default(cuid())
+  slug         String
+  brandId      String
+  kind         TitleKind
+  orientation  VideoOrientation
+  category     ContentCategory
+  name         String
+  tagline      String
+  synopsis     String
+  badge        String?
+  ageLabel     String?
+  year         Int
+  poster       String
+  freeThrough  Int              @default(0)
+  viewsLabel   String           @default("0")
+  likesLabel   String           @default("0")
+  savesLabel   String           @default("0")
+  status       TitleStatus      @default(DRAFT)
+  publishedAt  DateTime?
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  brand       Brand                @relation(fields: [brandId], references: [id], onDelete: Cascade)
+  episodes    Episode[]
+  tags        TitleTag[]
+  placements  HomepagePlacement[]
+
+  @@unique([brandId, slug])
+  @@index([brandId, status])
+  @@index([status])
+}
+
+model Episode {
+  id            String   @id @default(cuid())
+  titleId       String
+  number        Int
+  seasonNumber  Int?
+  name          String
+  plot          String
+  durationLabel String
+  poster        String
+  src           String
+  bunnyVideoId  String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  title Title @relation(fields: [titleId], references: [id], onDelete: Cascade)
+
+  @@unique([titleId, number])
+  @@index([titleId])
+}
+
+model TitleTag {
+  titleId String
+  tag     String
+
+  title Title @relation(fields: [titleId], references: [id], onDelete: Cascade)
+
+  @@id([titleId, tag])
+}
+
+model HomepagePlacement {
+  id          String           @id @default(cuid())
+  key         String           @unique
+  surface     PlacementSurface
+  brandId     String?
+  showOnBoth  Boolean          @default(false)
+  position    Int
+  titleId     String
+  headline    String
+  kicker      String           @default("")
+  deck        String           @default("")
+  meta        String           @default("")
+  castLine    String           @default("")
+  image       String
+  imageAlt    String           @default("")
+  rank        String           @default("")
+  genre       String           @default("")
+  yearLabel   String           @default("")
+  resolution  String           @default("")
+  synopsis    String           @default("")
+  badgeLabel  String           @default("")
+  badgeTone   String           @default("neutral")
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  brand Brand? @relation(fields: [brandId], references: [id], onDelete: Cascade)
+  title Title  @relation(fields: [titleId], references: [id], onDelete: Cascade)
+
+  @@index([surface, position])
+  @@index([brandId, surface])
+}
+
+model LiveChannel {
+  id       String @id @default(cuid())
+  slug     String @unique
+  name     String
+  label    String
+  program  String
+  brandId  String
+  image    String
+  position Int
+
+  brand Brand @relation(fields: [brandId], references: [id], onDelete: Cascade)
+
+  @@index([brandId, position])
 }

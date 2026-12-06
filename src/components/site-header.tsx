@@ -36,6 +36,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { brandHref } from "@/lib/brands";
+import type { CatalogueSearchHit } from "@/lib/catalogue-search";
 import {
   continueWatching,
   liveChannels,
@@ -63,8 +64,10 @@ const moreLinks = primaryLinks.filter((link) => link.tier === "more");
 
 export function SiteHeader({
   user,
+  searchHits,
 }: {
   user: { name: string; email: string } | null;
+  searchHits?: CatalogueSearchHit[];
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -91,7 +94,7 @@ export function SiteHeader({
 
   const searchResults = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const titles = [
+    const titles = searchHits ?? [
       ...trending.map((item) => ({
         id: item.id,
         title: item.title,
@@ -127,7 +130,7 @@ export function SiteHeader({
           entry.badge.toLowerCase().includes(q),
       )
       .slice(0, 8);
-  }, [query]);
+  }, [query, searchHits]);
 
   return (
     <>

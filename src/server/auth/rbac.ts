@@ -20,7 +20,7 @@ export type Principal = {
 };
 
 export async function loadPrincipal(userId: string): Promise<Principal> {
-  const user = await prisma.user.findUnique({
+  const user = await prisma.staffUser.findUnique({
     where: { id: userId },
     select: {
       id: true,
@@ -102,6 +102,33 @@ export function can(
     }
 
     return grant.brandId === brandId;
+  });
+}
+
+/**
+ * True when the principal holds the permission on any brand, or globally.
+ * Use this to decide whether a navigation entry exists. Page actions still
+ * call can() with the brand being touched.
+ * A brand-scoped grant never counts for a global-only permission.
+ */
+export function canAnywhere(
+  principal: Principal,
+  permission: PermissionKey,
+): boolean {
+  if (principal.status !== "ACTIVE") {
+    return false;
+  }
+
+  const isGlobalOnly = GLOBAL_ONLY_PERMISSION_SET.has(permission);
+
+  return principal.grants.some((grant) => {
+    if (grant.permission !== permission) {
+      return false;
+    }
+    if (isGlobalOnly && grant.brandId !== null) {
+      return false;
+    }
+    return true;
   });
 }
 

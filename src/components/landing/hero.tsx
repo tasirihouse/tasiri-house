@@ -29,11 +29,12 @@ export function LandingHero({
   const [paused, setPaused] = useState(false);
   const touchStartX = useRef<number | null>(null);
 
-  const safeSlides = slides.length > 0 ? slides : defaultHeroSlides;
+  const safeSlides = slides;
   const slideKey = safeSlides.map((slide) => slide.id).join("|");
-  const boundedIndex = activeIndex % safeSlides.length;
+  const boundedIndex =
+    safeSlides.length > 0 ? activeIndex % safeSlides.length : 0;
   const current = safeSlides[boundedIndex];
-  const isSaved = savedIds.includes(current.id);
+  const isSaved = current ? savedIds.includes(current.id) : false;
 
   useEffect(() => {
     if (paused || infoOpen || safeSlides.length < 2) return;
@@ -44,6 +45,7 @@ export function LandingHero({
   }, [paused, infoOpen, safeSlides.length, slideKey]);
 
   function handleToggleList() {
+    if (!current) return;
     setSavedIds((prev) => {
       const exists = prev.includes(current.id);
       if (exists) {
@@ -73,6 +75,8 @@ export function LandingHero({
       );
     }
   }
+
+  if (!current) return null;
 
   return (
     <>

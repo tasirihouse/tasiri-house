@@ -1,0 +1,361 @@
+import "server-only";
+
+import { connection } from "next/server";
+import { cache } from "react";
+import type {
+  BrandSlug,
+  HeroSlide,
+  LiveChannel,
+  TrendingItem,
+} from "@/lib/landing-content";
+import type { CatalogueSearchHit } from "@/lib/catalogue-search";
+import type { WatchTitle } from "@/lib/player-content";
+import { titleHref } from "@/lib/player-content";
+import { prisma } from "@/lib/prisma";
+import {
+  isBrandSlug,
+  relatedTitles,
+  toWatchTitle,
+  type StoredTitle,
+} from "@/server/catalogue/map";
+
+const episodeSelect = {
+  id: true,
+  number: true,
+  seasonNumber: true,
+  name: true,
+  plot: true,
+  durationLabel: true,
+  poster: true,
+  src: true,
+  bunnyVideoId: true,
+} as const;
+
+const titleInclude = {
+  brand: { select: { slug: true } },
+  tags: { select: { tag: true }, orderBy: { tag: "asc" as const } },
+  episodes: { orderBy: { number: "asc" as const }, select: episodeSelect },
+} as const;
+
+async function requestNow() {
+  await connection();
+  return new Date();
+}
+
+function publishedWhere(now: Date) {
+  return {
+    OR: [
+      { status: "PUBLISHED" as const },
+      { status: "SCHEDULED" as const, publishedAt: { lte: now } },
+    ],
+  };
+}
+
+function asStored(row: {
+  slug: string;
+  kind: StoredTitle["kind"];
+  orientation: StoredTitle["orientation"];
+  category: StoredTitle["category"];
+  name: string;
+  tagline: string;
+  synopsis: string;
+  badge: string | null;
+  ageLabel: string | null;
+  year: number;
+  poster: string;
+  freeThrough: number;
+  viewsLabel: string;
+  likesLabel: string;
+  savesLabel: string;
+  brand: { slug: string };
+  tags: { tag: string }[];
+  episodes: StoredTitle["episodes"];
+}): StoredTitle {
+  return row;
+}
+
+export const getPublishedTitle = cache(
+  async (brand: string, slug: string): Promise<WatchTitle | null> => {
+    if (!isBrandSlug(brand)) return null;
+    const row = await prisma.title.findFirst({
+      where: {
+        slug,
+        brand: { slug: brand },
+        ...publishedWhere(await requestNow()),
+      },
+      include: titleInclude,
+    });
+    if (!row) return null;
+    return toWatchTitle(asStored(row));
+  },
+);
+
+export const getRelatedPublishedTitles = cache(
+  async (brand: BrandSlug, current: WatchTitle): Promise<WatchTitle[]> => {
+    const rows = await prisma.title.findMany({
+      where: publishedWhere(await requestNow()),
+      include: {
+        brand: { select: { slug: true } },
+        tags: { select: { tag: true } },
+      },
+    });
+    const catalogue = rows
+      .map((row) => toWatchTitle(asStored({ ...row, episodes: [] })))
+      .filter((title): title is WatchTitle => title !== null);
+    return relatedTitles(catalogue, brand, current);
+  },
+);
+
+const placementInclude = {
+  brand: { select: { slug: true } },
+  title: {
+    select: {
+      slug: true,
+      name: true,
+      tagline: true,
+      likesLabel: true,
+      viewsLabel: true,
+      brand: { select: { slug: true } },
+    },
+  },
+} as const;
+
+function toHero(row: {
+  key: string;
+  kicker: string;
+  headline: string;
+  deck: string;
+  meta: string;
+  castLine: string;
+  image: string;
+  imageAlt: string;
+  brand: { slug: string } | null;
+  title: { slug: string; tagline: string; brand: { slug: string } };
+}): HeroSlide | null {
+  if (!row.brand || !isBrandSlug(row.brand.slug)) return null;
+  if (!isBrandSlug(row.title.brand.slug)) return null;
+  return {
+    id: row.key,
+    brand: row.kicker,
+    brandSlug: row.brand.slug,
+    title: row.headline,
+    tagline: row.title.tagline,
+    description: row.deck,
+    meta: row.meta,
+    cast: row.castLine,
+    image: row.image,
+    imageAlt: row.imageAlt || row.headline,
+    href: titleHref(row.title.brand.slug, row.title.slug),
+  };
+}
+
+function toTrending(row: {
+  key: string;
+  showOnBoth: boolean;
+  kicker: string;
+  headline: string;
+  meta: string;
+  image: string;
+  rank: string;
+  genre: string;
+  yearLabel: string;
+  resolution: string;
+  synopsis: string;
+  badgeLabel: string;
+  badgeTone: string;
+  brand: { slug: string } | null;
+  title: {
+    slug: string;
+    likesLabel: string;
+    viewsLabel: string;
+    brand: { slug: string };
+  };
+}): TrendingItem | null {
+  const home = row.title.brand.slug;
+  if (!isBrandSlug(home)) return null;
+  const tone =
+    row.badgeTone === "eko" || row.badgeTone === "city"
+      ? row.badgeTone
+      : "neutral";
+  const placementBrand = row.showOnBoth
+    ? "both"
+    : row.brand && isBrandSlug(row.brand.slug)
+      ? row.brand.slug
+      : "both";
+  return {
+    id: row.key,
+    rank: row.rank,
+    categoryTag: row.kicker,
+    title: row.headline,
+    genre: row.genre,
+    meta: row.meta,
+    year: row.yearLabel,
+    resolution: row.resolution,
+    badge: { label: row.badgeLabel, tone },
+    brand: placementBrand,
+    image: row.image,
+    synopsis: row.synopsis,
+    href: titleHref(home, row.title.slug),
+    slug: row.title.slug,
+    homeBrand: home,
+    likesLabel: row.title.likesLabel,
+    viewsLabel: row.title.viewsLabel,
+  };
+}
+
+function toLive(row: {
+  slug: string;
+  name: string;
+  label: string;
+  program: string;
+  image: string;
+  brand: { slug: string };
+}): LiveChannel | null {
+  if (!isBrandSlug(row.brand.slug)) return null;
+  return {
+    id: row.slug,
+    name: row.name,
+    label: row.label,
+    program: row.program,
+    brand: row.brand.slug,
+    image: row.image,
+  };
+}
+
+export const getHouseRails = cache(async () => {
+  const published = { title: publishedWhere(await requestNow()) };
+  const [heroes, cards, channels] = await Promise.all([
+    prisma.homepagePlacement.findMany({
+      where: { surface: "HERO", ...published },
+      orderBy: { position: "asc" },
+      include: placementInclude,
+    }),
+    prisma.homepagePlacement.findMany({
+      where: { surface: "TRENDING", ...published },
+      orderBy: { position: "asc" },
+      include: placementInclude,
+    }),
+    prisma.liveChannel.findMany({
+      orderBy: { position: "asc" },
+      include: { brand: { select: { slug: true } } },
+    }),
+  ]);
+
+  return {
+    hero: heroes
+      .map(toHero)
+      .filter((slide): slide is HeroSlide => slide !== null),
+    trending: cards
+      .map(toTrending)
+      .filter((item): item is TrendingItem => item !== null),
+    live: channels
+      .map(toLive)
+      .filter((channel): channel is LiveChannel => channel !== null),
+  };
+});
+
+export const getStationTrending = cache(async (brand: BrandSlug) => {
+  const cards = await prisma.homepagePlacement.findMany({
+    where: {
+      surface: "TRENDING",
+      showOnBoth: false,
+      brand: { slug: brand },
+      title: { ...publishedWhere(await requestNow()), brand: { slug: brand } },
+    },
+    orderBy: { position: "asc" },
+    include: placementInclude,
+  });
+  return cards
+    .map(toTrending)
+    .filter((item): item is TrendingItem => item !== null);
+});
+
+export const getStationHero = cache(async (brand: BrandSlug) => {
+  const slides = await prisma.homepagePlacement.findMany({
+    where: {
+      surface: "HERO",
+      brand: { slug: brand },
+      title: publishedWhere(await requestNow()),
+    },
+    orderBy: { position: "asc" },
+    include: placementInclude,
+  });
+  return slides
+    .map(toHero)
+    .filter((slide): slide is HeroSlide => slide !== null);
+});
+
+export type { CatalogueSearchHit };
+
+export const getCatalogueSearch = cache(
+  async (brand?: BrandSlug): Promise<CatalogueSearchHit[]> => {
+    const [titles, channels] = await Promise.all([
+      prisma.title.findMany({
+        where: {
+          ...publishedWhere(await requestNow()),
+          ...(brand ? { brand: { slug: brand } } : {}),
+        },
+        orderBy: { name: "asc" },
+        select: {
+          slug: true,
+          name: true,
+          year: true,
+          badge: true,
+          poster: true,
+          category: true,
+          brand: { select: { slug: true, name: true } },
+        },
+      }),
+      prisma.liveChannel.findMany({
+        where: brand ? { brand: { slug: brand } } : {},
+        orderBy: { position: "asc" },
+        include: { brand: { select: { slug: true } } },
+      }),
+    ]);
+
+    const titleHits: CatalogueSearchHit[] = titles.flatMap((title) => {
+      if (!isBrandSlug(title.brand.slug)) return [];
+      return [
+        {
+          id: title.slug,
+          title: title.name,
+          subtitle: `${categoryName(title.category)} · ${title.year} · ${title.brand.name}`,
+          badge: title.badge ?? title.brand.name,
+          image: title.poster,
+          href: titleHref(title.brand.slug, title.slug),
+        },
+      ];
+    });
+
+    const liveHits: CatalogueSearchHit[] = channels.flatMap((channel) => {
+      const live = toLive(channel);
+      if (!live) return [];
+      return [
+        {
+          id: live.id,
+          title: live.name,
+          subtitle: `Live · ${live.program}`,
+          badge: "LIVE",
+          image: live.image,
+          href: `/${live.brand}`,
+        },
+      ];
+    });
+
+    return [...titleHits, ...liveHits];
+  },
+);
+
+function categoryName(category: StoredTitle["category"]) {
+  const labels: Record<StoredTitle["category"], string> = {
+    DRAMA: "Drama",
+    THRILLER: "Thriller",
+    COMEDY: "Comedy",
+    DOCUMENTARY: "Documentary",
+    ACTION: "Action",
+    MYSTERY: "Mystery",
+    MUSIC: "Music",
+    ROMANCE: "Romance",
+  };
+  return labels[category];
+}

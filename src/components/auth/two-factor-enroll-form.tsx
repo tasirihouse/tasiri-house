@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import QRCode from "qrcode";
 import { authClient } from "@/lib/auth-client";
+import { cmsAuthClient } from "@/lib/cms-auth-client";
 import { twoFactorEnrollSchema } from "@/lib/auth-schemas";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,8 +17,14 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 
-export function TwoFactorEnrollForm() {
+export function TwoFactorEnrollForm({
+  audience = "viewer",
+}: {
+  audience?: "viewer" | "cms";
+}) {
   const router = useRouter();
+  const client = audience === "cms" ? cmsAuthClient : authClient;
+  const doneHref = audience === "cms" ? "/cms" : "/account";
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [pending, setPending] = useState(false);
@@ -39,7 +46,7 @@ export function TwoFactorEnrollForm() {
       return;
     }
 
-    const { data, error: enableError } = await authClient.twoFactor.enable({
+    const { data, error: enableError } = await client.twoFactor.enable({
       password: nextPassword,
       method: "totp",
     });
@@ -81,7 +88,7 @@ export function TwoFactorEnrollForm() {
       return;
     }
 
-    const { error: verifyError } = await authClient.twoFactor.verifyTotp({
+    const { error: verifyError } = await client.twoFactor.verifyTotp({
       code: parsed.data.code,
     });
 
@@ -92,7 +99,7 @@ export function TwoFactorEnrollForm() {
       return;
     }
 
-    router.push("/admin");
+    router.push(doneHref);
     router.refresh();
   }
 
