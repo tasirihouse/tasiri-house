@@ -39,6 +39,12 @@ export type TrendingItem = {
   brand: BrandSlug | "both";
   image: string;
   synopsis: string;
+  /** Set when the card comes from the catalogue, so the rail does not look the title up again. */
+  href?: string;
+  slug?: string;
+  homeBrand?: BrandSlug;
+  likesLabel?: string;
+  viewsLabel?: string;
 };
 
 export type LiveChannel = {

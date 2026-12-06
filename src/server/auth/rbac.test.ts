@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { can, type Principal } from "@/server/auth/rbac";
+import { can, canAnywhere, type Principal } from "@/server/auth/rbac";
 
 function principal(
   overrides: Partial<Principal> & Pick<Principal, "grants">,
@@ -61,6 +61,19 @@ describe("can()", () => {
     expect(can(p, "content.read", null)).toBe(false);
   });
 
+  it("treats a brand-scoped grant as enough to show a tool, and still refuses a global-only one", () => {
+    const editor = principal({
+      grants: [{ permission: "content.read", brandId: "brand_eko" }],
+    });
+    expect(can(editor, "content.read")).toBe(false);
+    expect(canAnywhere(editor, "content.read")).toBe(true);
+
+    const scopedAdmin = principal({
+      grants: [{ permission: "role.assign", brandId: "brand_eko" }],
+    });
+    expect(canAnywhere(scopedAdmin, "role.assign")).toBe(false);
+  });
+
   it("always refuses a suspended user", () => {
     const p = principal({
       status: "SUSPENDED",
@@ -69,5 +82,6 @@ describe("can()", () => {
 
     expect(can(p, "content.read", "brand_eko")).toBe(false);
     expect(can(p, "content.read")).toBe(false);
+    expect(canAnywhere(p, "content.read")).toBe(false);
   });
 });

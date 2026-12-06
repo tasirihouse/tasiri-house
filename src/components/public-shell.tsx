@@ -3,12 +3,15 @@
 import { usePathname } from "next/navigation";
 import { SiteHeader } from "@/components/site-header";
 import { isBrandSlug } from "@/lib/brands";
+import type { CatalogueSearchHit } from "@/lib/catalogue-search";
 
 export function PublicShell({
   user,
+  searchHits,
   children,
 }: {
   user: { name: string; email: string } | null;
+  searchHits?: CatalogueSearchHit[];
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -17,7 +20,9 @@ export function PublicShell({
 
   return (
     <>
-      {!onBrandRoute ? <SiteHeader user={user} /> : null}
+      {!onBrandRoute ? (
+        <SiteHeader user={user} searchHits={searchHits} />
+      ) : null}
       {children}
     </>
   );

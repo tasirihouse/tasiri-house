@@ -35,7 +35,7 @@ export async function listUsersForAdmin(actorUserId: string) {
   const principal = await loadPrincipal(actorUserId);
   assertCan(principal, "user.view");
 
-  return prisma.user.findMany({
+  return prisma.staffUser.findMany({
     orderBy: { createdAt: "desc" },
     select: {
       id: true,
@@ -80,7 +80,7 @@ export async function assignRole(input: {
   const [role, brands, target] = await Promise.all([
     prisma.role.findUnique({ where: { key: input.roleKey } }),
     prisma.brand.findMany({ select: { id: true, slug: true, name: true } }),
-    prisma.user.findUnique({
+    prisma.staffUser.findUnique({
       where: { id: input.targetUserId },
       select: { id: true, email: true },
     }),

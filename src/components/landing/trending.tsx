@@ -20,6 +20,7 @@ import { brandHref, watchHref } from "@/lib/brands";
 import { getWatchTitle, resolveWatchSlug } from "@/lib/player-content";
 
 function trendingWatchHref(item: TrendingItem) {
+  if (item.href) return item.href;
   const fallback = item.brand === "city" ? "city" : "eko";
   const slug = resolveWatchSlug(item.id);
   if (!slug) return brandHref(fallback);
@@ -28,10 +29,10 @@ function trendingWatchHref(item: TrendingItem) {
 }
 
 function cardMeta(item: TrendingItem) {
-  const watch = getWatchTitle(item.id);
+  const watch = item.likesLabel ? undefined : getWatchTitle(item.id);
   return {
-    likes: watch?.likesLabel ?? "—",
-    views: watch?.viewsLabel ?? item.meta,
+    likes: item.likesLabel ?? watch?.likesLabel ?? "—",
+    views: item.viewsLabel ?? watch?.viewsLabel ?? item.meta,
     blurb:
       item.synopsis.length > 78
         ? `${item.synopsis.slice(0, 78).trimEnd()}…`
@@ -77,6 +78,8 @@ export function TrendingRail({
       behavior: "smooth",
     });
   }
+
+  if (list.length === 0) return null;
 
   return (
     <section

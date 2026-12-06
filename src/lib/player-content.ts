@@ -22,6 +22,10 @@ export type WatchEpisode = {
   /** Direct MP4 for fast progressive playback */
   src: string;
   poster: string;
+  /** Bunny Stream video guid. The watch page signs an embed URL for it. */
+  bunnyVideoId?: string;
+  /** Request-time signed player URL. Never stored in the catalogue. */
+  embedUrl?: string;
 };
 
 export type WatchTitle = {
@@ -98,6 +102,7 @@ function featureEpisode(options: {
   durationLabel: string;
   poster: string;
   src: string;
+  bunnyVideoId?: string;
 }): WatchEpisode[] {
   return [
     {
@@ -109,6 +114,7 @@ function featureEpisode(options: {
       locked: false,
       src: options.src,
       poster: options.poster,
+      bunnyVideoId: options.bunnyVideoId,
     },
   ];
 }
@@ -350,6 +356,7 @@ export const watchTitles: WatchTitle[] = [
       durationLabel: "2:05:00",
       poster: "/media/landing/trend-5.jpg",
       src: SAMPLE.e,
+      bunnyVideoId: "aaae2f5a-d289-4ea5-b3e8-a10b18bef2ac",
     }),
   },
   {

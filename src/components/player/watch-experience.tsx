@@ -151,9 +151,16 @@ export function WatchExperience({
                   episodeNumber={episode.number}
                   onUnlock={() => setLockedEpisode(episode)}
                 />
+              ) : episode.embedUrl ? (
+                <BunnyEmbed
+                  src={episode.embedUrl}
+                  title={`${title.title} — ${episode.title}`}
+                />
               ) : (
                 <>
-                  {nextEpisode && !nextEpisode.locked ? (
+                  {nextEpisode &&
+                  !nextEpisode.locked &&
+                  !nextEpisode.embedUrl ? (
                     <link rel="preload" as="video" href={nextEpisode.src} />
                   ) : null}
                   <VideoPlayer
@@ -324,6 +331,18 @@ export function WatchExperience({
         }
       />
     </div>
+  );
+}
+
+function BunnyEmbed({ src, title }: { src: string; title: string }) {
+  return (
+    <iframe
+      src={src}
+      title={title}
+      className="size-full border-0 bg-black"
+      allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture; fullscreen"
+      allowFullScreen
+    />
   );
 }
 

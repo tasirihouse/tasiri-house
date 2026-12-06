@@ -3,11 +3,10 @@ import { StationExperience } from "@/components/brand/station-experience";
 import { SiteFooter } from "@/components/landing/site-footer";
 import {
   getBrandContinueWatching,
-  getBrandHeroSlides,
   getBrandTheme,
-  getBrandTrending,
   isBrandSlug,
 } from "@/lib/brands";
+import { getStationHero, getStationTrending } from "@/server/catalogue/read";
 
 export const instant = false;
 
@@ -20,14 +19,18 @@ export default async function BrandHomePage({
   if (!isBrandSlug(slug)) notFound();
 
   const brand = getBrandTheme(slug);
+  const [slides, catalogue] = await Promise.all([
+    getStationHero(slug),
+    getStationTrending(slug),
+  ]);
 
   return (
     <main className="flex flex-1 flex-col overflow-x-clip bg-[var(--brand-canvas)] text-[var(--brand-ink)]">
       <StationExperience
         brand={brand}
-        slides={getBrandHeroSlides(slug)}
+        slides={slides}
         continueItems={getBrandContinueWatching(slug)}
-        catalogue={getBrandTrending(slug)}
+        catalogue={catalogue}
       />
       <SiteFooter brand={slug} />
     </main>

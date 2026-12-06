@@ -1,5 +1,6 @@
 "use client";
 
+import { dashClient } from "@better-auth/infra/client";
 import { createAuthClient } from "better-auth/react";
 import {
   inferAdditionalFields,
@@ -10,6 +11,7 @@ import type { auth } from "@/lib/auth";
 export const authClient = createAuthClient({
   plugins: [
     inferAdditionalFields<typeof auth>(),
+    dashClient(),
     twoFactorClient({
       onTwoFactorRedirect() {
         // Full navigation required so the 2FA cookie challenge is picked up.

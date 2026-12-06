@@ -2,19 +2,13 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { WatchExperience } from "@/components/player/watch-experience";
 import { getBrandTheme, isBrandSlug } from "@/lib/brands";
-import { getWatchTitle, watchTitles } from "@/lib/player-content";
+import { attachBunnyEmbeds } from "@/server/bunny/playback";
+import { getPublishedTitle } from "@/server/catalogue/read";
 
 export const instant = false;
 
 type WatchParams = Promise<{ brand: string; titleId: string }>;
 type WatchSearchParams = Promise<{ ep?: string | string[] }>;
-
-export function generateStaticParams() {
-  return watchTitles.map((title) => ({
-    brand: title.brand,
-    titleId: title.slug,
-  }));
-}
 
 export async function generateMetadata({
   params,
@@ -23,8 +17,8 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { brand: slug, titleId } = await params;
   if (!isBrandSlug(slug)) return {};
-  const title = getWatchTitle(titleId);
-  if (!title || title.brand !== slug) return {};
+  const title = await getPublishedTitle(slug, titleId);
+  if (!title) return {};
   const brand = getBrandTheme(slug);
   return {
     title: `${title.title} — ${brand.name}`,
@@ -46,8 +40,10 @@ export default async function WatchPage({
 
   if (!isBrandSlug(slug)) notFound();
 
-  const title = getWatchTitle(titleId);
-  if (!title || title.brand !== slug) notFound();
+  const title = await getPublishedTitle(slug, titleId);
+  if (!title) notFound();
+
+  const playbackTitle = await attachBunnyEmbeds(title);
 
   const epRaw = Array.isArray(query.ep) ? query.ep[0] : query.ep;
   const parsed = epRaw ? Number.parseInt(epRaw, 10) : 1;
@@ -58,7 +54,7 @@ export default async function WatchPage({
     <main className="flex flex-1 flex-col bg-[var(--brand-canvas)]">
       <WatchExperience
         brand={getBrandTheme(slug)}
-        title={title}
+        title={playbackTitle}
         initialEpisodeNumber={initialEpisodeNumber}
       />
     </main>

@@ -17,8 +17,8 @@ export default async function AccountPage() {
         >
           Two-factor settings
         </Link>
-        <Link href="/admin" className="underline underline-offset-4">
-          Admin
+        <Link href="/cms/sign-in" className="underline underline-offset-4">
+          CMS sign in
         </Link>
       </div>
     </main>
