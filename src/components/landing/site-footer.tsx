@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BrandLogo } from "@/components/brand-logo";
 import { brandHref, getBrandTheme, type BrandTheme } from "@/lib/brands";
 import type { BrandSlug } from "@/lib/landing-content";
 
@@ -20,9 +21,10 @@ export function SiteFooter({ brand }: { brand?: BrandSlug }) {
             <>
               <Link
                 href={brandHref(theme.slug)}
-                className="font-extrabold tracking-[-0.02em] text-[var(--brand-ink)]"
+                className="inline-flex items-center"
+                aria-label={theme.name}
               >
-                {theme.wordmark}
+                <BrandLogo brand={theme} />
               </Link>
               <span className="text-[var(--brand-muted)]" aria-hidden="true">
                 •

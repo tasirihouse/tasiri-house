@@ -28,6 +28,8 @@ export type BrandTheme = {
   name: string;
   shortName: string;
   wordmark: string;
+  /** Transparent brand mark for headers and chrome. */
+  logo: string;
   stationLabel: string;
   editionBadge: string;
   tagline: string;
@@ -58,6 +60,7 @@ export const brandThemes: Record<BrandSlug, BrandTheme> = {
     name: "EKO TV",
     shortName: "EKO",
     wordmark: "EKO TV",
+    logo: "/media/brands/eko-logo.png",
     stationLabel: "CH 01 · LAGOS",
     editionBadge: "Daylight Journal",
     tagline: "Stories rooted in Lagos and beyond.",
@@ -83,7 +86,7 @@ export const brandThemes: Record<BrandSlug, BrandTheme> = {
         id: "eko-sched-1",
         time: "ON AIR",
         title: "Evening Lagos Bulletin",
-        channel: "EKO One",
+        channel: "EKO",
         genre: "News & Culture",
         isLive: true,
       },
@@ -91,14 +94,14 @@ export const brandThemes: Record<BrandSlug, BrandTheme> = {
         id: "eko-sched-2",
         time: "19:30",
         title: "AJÉ — Director's Encore",
-        channel: "Ajé Stage",
+        channel: "EKO",
         genre: "Royal Drama",
       },
       {
         id: "eko-sched-3",
         time: "21:00",
         title: "West African Craft & Guilds",
-        channel: "Mainland Docs",
+        channel: "EKO",
         genre: "Documentary",
       },
     ],
@@ -114,6 +117,7 @@ export const brandThemes: Record<BrandSlug, BrandTheme> = {
     name: "The City TV",
     shortName: "CITY",
     wordmark: "THE CITY TV",
+    logo: "/media/brands/city-mark.png",
     stationLabel: "CH 02 · METROPOLIS",
     editionBadge: "Cinema Dark",
     tagline: "Urban culture, nightlife and city life.",
@@ -139,7 +143,7 @@ export const brandThemes: Record<BrandSlug, BrandTheme> = {
         id: "city-sched-1",
         time: "ON AIR",
         title: "Afrobeats Studio Sessions",
-        channel: "City Pulse",
+        channel: "The City",
         genre: "Music Live",
         isLive: true,
       },
@@ -147,14 +151,14 @@ export const brandThemes: Record<BrandSlug, BrandTheme> = {
         id: "city-sched-2",
         time: "20:00",
         title: "Maritime & Market Report",
-        channel: "Harbour 24",
+        channel: "The City",
         genre: "City Desk",
       },
       {
         id: "city-sched-3",
         time: "22:30",
         title: "After Hours Roundtable",
-        channel: "Nightline",
+        channel: "The City",
         genre: "Talk Late",
       },
     ],

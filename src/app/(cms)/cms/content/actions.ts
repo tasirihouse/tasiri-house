@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { Prisma } from "@/generated/prisma/client";
+import { Prisma } from "@generated/prisma/client";
 import { parseLagosDateTime } from "@/lib/cms/lagos-time";
 import {
   permissionForStatus,
@@ -14,9 +14,9 @@ import { writeAudit } from "@/server/audit";
 import { ForbiddenError } from "@/server/auth/errors";
 import { can, type Principal } from "@/server/auth/rbac";
 import { getCmsRequestContext } from "@/server/cms/context";
+import { categoryExists } from "@/server/cms/categories";
 import {
   parseEpisodeInput,
-  parseFreeThrough,
   parseTitleInput,
   TitleInputError,
   type ParsedTitleInput,
@@ -46,7 +46,6 @@ function revalidateCatalogue(input: {
   if (input.titleId) revalidatePath(`/cms/content/${input.titleId}`);
   revalidatePath("/cms/homepage");
   revalidatePath("/cms/categories");
-  revalidatePath("/cms/rights");
 }
 
 function formError(error: unknown) {
@@ -135,6 +134,9 @@ export async function createTitleAction(
     if (!can(ctx.principal, "content.create", input.brandId)) {
       return { error: "You cannot add titles for that station." };
     }
+    if (!(await categoryExists(input.category))) {
+      return { error: "Choose a category." };
+    }
     assertStatusChange(ctx.principal, input.brandId, input.status, true);
     const publishedAt = resolvePublishedAt(
       input.status,
@@ -204,6 +206,9 @@ export async function updateTitleAction(
     const statusChanged = input.status !== current.status;
     if (!mayUpdate && !statusChanged && !input.publishedAtRaw) {
       return { error: "You cannot edit this title." };
+    }
+    if (mayUpdate && !(await categoryExists(input.category))) {
+      return { error: "Choose a category." };
     }
     if (statusChanged) {
       assertStatusChange(ctx.principal, current.brandId, input.status, false);
@@ -428,6 +433,325 @@ export async function deleteEpisodeAction(formData: FormData) {
   episodeRedirect(titleId);
 }
 
+export type DeleteResult = { error?: string } | null;
+
+export async function deleteEpisodeByIdAction(input: {
+  titleId: string;
+  episodeId: string;
+}): Promise<DeleteResult> {
+  try {
+    const { ctx, ip, title } = await editableTitle(input.titleId);
+    const existing = await prisma.episode.findFirst({
+      where: { id: input.episodeId, titleId: title.id },
+    });
+    if (!existing) return { error: "That episode is already gone." };
+    await prisma.$transaction(async (tx) => {
+      await tx.episode.delete({ where: { id: existing.id } });
+      await writeAudit(
+        {
+          actorId: ctx.session.user.id,
+          action: "content.update",
+          entityType: "Episode",
+          entityId: existing.id,
+          brandId: title.brandId,
+          before: { name: existing.name, number: existing.number },
+          ip,
+        },
+        tx,
+      );
+    });
+    revalidateCatalogue({
+      brandSlug: title.brand.slug,
+      slug: title.slug,
+      titleId: title.id,
+    });
+    return null;
+  } catch (error) {
+    const message = formError(error);
+    if (message) return { error: message };
+    throw error;
+  }
+}
+
+export async function deleteTitleAction(
+  titleId: string,
+): Promise<DeleteResult> {
+  try {
+    const ctx = await getCmsRequestContext();
+    const headerStore = await headers();
+    const title = await prisma.title.findUnique({
+      where: { id: titleId },
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        brandId: true,
+        kind: true,
+        brand: { select: { slug: true } },
+      },
+    });
+    if (!title) return { error: "That title is already gone." };
+    if (ctx.brandId && title.brandId !== ctx.brandId) {
+      return { error: "That title is outside the station you are viewing." };
+    }
+    if (
+      !can(ctx.principal, "content.archive", title.brandId) &&
+      !can(ctx.principal, "content.update", title.brandId)
+    ) {
+      return { error: "You cannot delete that title." };
+    }
+
+    await prisma.$transaction(async (tx) => {
+      await tx.title.delete({ where: { id: title.id } });
+      await writeAudit(
+        {
+          actorId: ctx.session.user.id,
+          action: "content.archive",
+          entityType: "Title",
+          entityId: title.id,
+          brandId: title.brandId,
+          before: {
+            name: title.name,
+            slug: title.slug,
+            kind: title.kind,
+          },
+          ip: clientIp(headerStore),
+        },
+        tx,
+      );
+    });
+
+    revalidateCatalogue({
+      brandSlug: title.brand.slug,
+      slug: title.slug,
+    });
+    return null;
+  } catch (error) {
+    const message = formError(error);
+    if (message) return { error: message };
+    throw error;
+  }
+}
+
+export async function saveTitleMediaAction(
+  _previous: CatalogueFormState,
+  formData: FormData,
+): Promise<CatalogueFormState> {
+  try {
+    const titleId = String(formData.get("titleId") ?? "").trim();
+    const { ctx, ip, title } = await editableTitle(titleId);
+    const full = await prisma.title.findUnique({
+      where: { id: title.id },
+      select: {
+        id: true,
+        kind: true,
+        poster: true,
+        trailerBunnyVideoId: true,
+        episodes: {
+          orderBy: { number: "asc" },
+          take: 1,
+          select: {
+            id: true,
+            bunnyVideoId: true,
+            durationLabel: true,
+            poster: true,
+            src: true,
+          },
+        },
+      },
+    });
+    if (!full) return { error: "That title is gone." };
+
+    const poster = String(formData.get("poster") ?? "")
+      .trim()
+      .slice(0, 500);
+    if (!poster) return { error: "Poster is required." };
+
+    const bunnyVideoId =
+      String(formData.get("bunnyVideoId") ?? "")
+        .trim()
+        .slice(0, 80) || null;
+    const durationLabel = String(formData.get("durationLabel") ?? "")
+      .trim()
+      .slice(0, 20);
+    const trailerBunnyVideoId =
+      String(formData.get("trailerBunnyVideoId") ?? "")
+        .trim()
+        .slice(0, 80) || null;
+    const clearMain = String(formData.get("clearMainVideo") ?? "") === "1";
+    const clearTrailer = String(formData.get("clearTrailer") ?? "") === "1";
+
+    const { bunnyPlaylistSrc } = await import("@/server/bunny/stream");
+
+    await prisma.$transaction(async (tx) => {
+      await tx.title.update({
+        where: { id: full.id },
+        data: {
+          poster,
+          trailerBunnyVideoId: clearTrailer
+            ? null
+            : (trailerBunnyVideoId ?? full.trailerBunnyVideoId),
+        },
+      });
+
+      if (full.kind === "SINGLE" && full.episodes[0]) {
+        const feature = full.episodes[0];
+        if (clearMain) {
+          await tx.episode.update({
+            where: { id: feature.id },
+            data: {
+              bunnyVideoId: null,
+              src: "",
+              poster,
+            },
+          });
+        } else if (bunnyVideoId) {
+          await tx.episode.update({
+            where: { id: feature.id },
+            data: {
+              bunnyVideoId,
+              src: bunnyPlaylistSrc(bunnyVideoId),
+              durationLabel: durationLabel || feature.durationLabel,
+              poster,
+            },
+          });
+        } else if (poster !== feature.poster) {
+          await tx.episode.update({
+            where: { id: feature.id },
+            data: { poster },
+          });
+        }
+      }
+
+      await writeAudit(
+        {
+          actorId: ctx.session.user.id,
+          action: "content.update",
+          entityType: "Title",
+          entityId: full.id,
+          brandId: title.brandId,
+          after: {
+            poster,
+            bunnyVideoId: clearMain ? null : bunnyVideoId,
+            trailerBunnyVideoId: clearTrailer ? null : trailerBunnyVideoId,
+          },
+          ip,
+        },
+        tx,
+      );
+    });
+
+    revalidateCatalogue({
+      brandSlug: title.brand.slug,
+      slug: title.slug,
+      titleId: title.id,
+    });
+    redirect(`/cms/content/${title.id}`);
+  } catch (error) {
+    const message = formError(error);
+    if (message) return { error: message };
+    throw error;
+  }
+}
+
+export async function saveEpisodeMediaAction(
+  _previous: CatalogueFormState,
+  formData: FormData,
+): Promise<CatalogueFormState> {
+  try {
+    const titleId = String(formData.get("titleId") ?? "").trim();
+    const episodeId = String(formData.get("episodeId") ?? "").trim();
+    const { ctx, ip, title } = await editableTitle(titleId);
+    const existing = await prisma.episode.findFirst({
+      where: { id: episodeId, titleId: title.id },
+    });
+    if (!existing) return { error: "That episode is gone." };
+
+    const name = String(formData.get("name") ?? "")
+      .trim()
+      .slice(0, 160);
+    const plot = String(formData.get("plot") ?? "")
+      .trim()
+      .slice(0, 4000);
+    const poster = String(formData.get("poster") ?? "")
+      .trim()
+      .slice(0, 500);
+    const durationLabel = String(formData.get("durationLabel") ?? "")
+      .trim()
+      .slice(0, 20);
+    const bunnyVideoId =
+      String(formData.get("bunnyVideoId") ?? "")
+        .trim()
+        .slice(0, 80) || null;
+    const clearVideo = String(formData.get("clearVideo") ?? "") === "1";
+    const seasonRaw = String(formData.get("seasonNumber") ?? "").trim();
+    let seasonNumber: number | null = null;
+    if (seasonRaw) {
+      seasonNumber = Number.parseInt(seasonRaw, 10);
+      if (
+        !Number.isInteger(seasonNumber) ||
+        seasonNumber < 1 ||
+        seasonNumber > 50
+      ) {
+        return { error: "Season number must be from 1 to 50." };
+      }
+    }
+
+    if (!name) return { error: "Episode name is required." };
+    if (!plot) return { error: "Plot is required." };
+    if (!poster) return { error: "Poster is required." };
+    if (!durationLabel) return { error: "Duration is required." };
+
+    const { bunnyPlaylistSrc } = await import("@/server/bunny/stream");
+    const nextBunny = clearVideo
+      ? null
+      : (bunnyVideoId ?? existing.bunnyVideoId);
+    const nextSrc = nextBunny
+      ? bunnyPlaylistSrc(nextBunny)
+      : existing.src.startsWith("bunny://")
+        ? ""
+        : existing.src;
+
+    await prisma.$transaction(async (tx) => {
+      await tx.episode.update({
+        where: { id: existing.id },
+        data: {
+          name,
+          plot,
+          poster,
+          durationLabel,
+          seasonNumber,
+          bunnyVideoId: nextBunny,
+          src: nextSrc || existing.src,
+        },
+      });
+      await writeAudit(
+        {
+          actorId: ctx.session.user.id,
+          action: "content.update",
+          entityType: "Episode",
+          entityId: existing.id,
+          brandId: title.brandId,
+          after: { name, bunnyVideoId: nextBunny },
+          ip,
+        },
+        tx,
+      );
+    });
+
+    revalidateCatalogue({
+      brandSlug: title.brand.slug,
+      slug: title.slug,
+      titleId: title.id,
+    });
+    redirect(`/cms/content/${title.id}#episodes`);
+  } catch (error) {
+    const message = formError(error);
+    if (message) return { error: message };
+    throw error;
+  }
+}
+
 export async function movePlacementAction(formData: FormData) {
   const id = String(formData.get("id") ?? "");
   const direction = formData.get("direction") === "up" ? -1 : 1;
@@ -491,90 +815,4 @@ export async function movePlacementAction(formData: FormData) {
   revalidatePath("/city");
   revalidatePath("/cms/homepage");
   redirect("/cms/homepage");
-}
-
-export async function saveRightsAction(formData: FormData) {
-  const titleId = String(formData.get("titleId") ?? "");
-  const ctx = await getCmsRequestContext();
-  const headerStore = await headers();
-  try {
-    const title = await prisma.title.findUnique({
-      where: { id: titleId },
-      include: { brand: { select: { slug: true } } },
-    });
-    if (!title) throw new TitleInputError("That title is gone.");
-    if (ctx.brandId && title.brandId !== ctx.brandId) {
-      throw new ForbiddenError(
-        "That title is outside the station you are viewing.",
-      );
-    }
-
-    const data: Prisma.TitleUpdateInput = {};
-    if (formData.has("freeThrough")) {
-      if (!can(ctx.principal, "content.update", title.brandId)) {
-        throw new ForbiddenError();
-      }
-      data.freeThrough = parseFreeThrough(
-        String(formData.get("freeThrough") ?? ""),
-      );
-    }
-    if (
-      formData.has("publishedAt") &&
-      String(formData.get("publishedAt") ?? "")
-    ) {
-      if (!can(ctx.principal, "content.publish", title.brandId)) {
-        throw new ForbiddenError();
-      }
-      const parsed = parseLagosDateTime(String(formData.get("publishedAt")));
-      if (!parsed) throw new TitleInputError("That publish time is not valid.");
-      data.publishedAt = parsed;
-    }
-    if (Object.keys(data).length === 0) {
-      redirect("/cms/rights");
-    }
-
-    await prisma.$transaction(async (tx) => {
-      await tx.title.update({ where: { id: title.id }, data });
-      await writeAudit(
-        {
-          actorId: ctx.session.user.id,
-          action:
-            data.freeThrough === undefined
-              ? "content.publish"
-              : "content.update",
-          entityType: "Title",
-          entityId: title.id,
-          brandId: title.brandId,
-          before: {
-            freeThrough: title.freeThrough,
-            publishedAt: title.publishedAt?.toISOString() ?? null,
-          },
-          after: {
-            freeThrough:
-              typeof data.freeThrough === "number"
-                ? data.freeThrough
-                : title.freeThrough,
-            publishedAt:
-              data.publishedAt instanceof Date
-                ? data.publishedAt.toISOString()
-                : (title.publishedAt?.toISOString() ?? null),
-          },
-          ip: clientIp(headerStore),
-        },
-        tx,
-      );
-    });
-    revalidateCatalogue({
-      brandSlug: title.brand.slug,
-      slug: title.slug,
-      titleId: title.id,
-    });
-  } catch (error) {
-    const message = formError(error);
-    if (message) {
-      redirect(`/cms/rights?error=${encodeURIComponent(message)}`);
-    }
-    throw error;
-  }
-  redirect("/cms/rights");
 }

@@ -184,27 +184,6 @@ const desks: Record<
     empty: string;
   }
 > = {
-  media: {
-    eyebrow: "Content",
-    title: "Media",
-    description: "Uploads and the files attached to a title.",
-    columns: ["File", "Kind", "Station", "Status"],
-    empty: "No uploads yet.",
-  },
-  categories: {
-    eyebrow: "Content",
-    title: "Categories",
-    description: "Categories and tags used to shelve titles.",
-    columns: ["Name", "Kind", "Titles"],
-    empty: "No categories yet.",
-  },
-  rights: {
-    eyebrow: "Content",
-    title: "Rights",
-    description: "Licence windows, and the titles that expire inside 30 days.",
-    columns: ["Title", "Window", "Expires", "Station"],
-    empty: "No rights windows yet.",
-  },
   orders: {
     eyebrow: "Commerce",
     title: "Orders",

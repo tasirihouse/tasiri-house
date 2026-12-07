@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { MediaImage } from "@/components/media-image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -28,6 +28,7 @@ import {
   liveChannels,
   trending,
 } from "@/lib/landing-content";
+import { BrandLogo } from "@/components/brand-logo";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -142,16 +143,11 @@ export function BrandHeader({
 
               <Link
                 href={brandHref(brand.slug)}
-                className="group flex min-w-0 items-center gap-2 focus-visible:outline-none"
+                className="group flex min-w-0 items-center focus-visible:outline-none"
                 onClick={() => setMobileOpen(false)}
+                aria-label={brand.name}
               >
-                <span
-                  className="size-2 shrink-0 rounded-full bg-[var(--brand-primary)]"
-                  aria-hidden="true"
-                />
-                <span className="font-display truncate text-lg font-bold tracking-[-0.02em] sm:text-xl">
-                  {brand.wordmark}
-                </span>
+                <BrandLogo brand={brand} priority />
               </Link>
             </div>
 
@@ -373,9 +369,9 @@ export function BrandHeader({
                 <p className="font-mono text-[10px] tracking-[0.14em] text-[var(--brand-primary)] uppercase">
                   {brand.stationLabel} · {brand.editionBadge}
                 </p>
-                <p className="font-display mt-1 text-xl font-bold text-[var(--brand-ink)]">
-                  {brand.wordmark}
-                </p>
+                <div className="mt-2">
+                  <BrandLogo brand={brand} />
+                </div>
               </div>
 
               <nav
@@ -474,7 +470,7 @@ export function BrandHeader({
                   className="flex items-center gap-3 rounded-lg p-2 transition hover:bg-[var(--brand-card-alt)]"
                 >
                   <div className="bg-hero relative h-12 w-20 shrink-0 overflow-hidden rounded-md">
-                    <Image
+                    <MediaImage
                       src={item.image}
                       alt={item.title}
                       fill

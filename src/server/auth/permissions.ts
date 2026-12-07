@@ -34,6 +34,7 @@ export type PermissionKey = (typeof PERMISSION_KEYS)[number];
 
 /** Permissions that can never come from a single-brand role grant. */
 export const GLOBAL_ONLY_PERMISSIONS = [
+  "category.manage",
   "plan.manage",
   "payment.settings",
   "user.manage",
@@ -82,14 +83,13 @@ export const BUILT_IN_ROLES: readonly BuiltInRoleDefinition[] = [
   {
     key: "editor",
     name: "Editor",
-    description: "Create and update content, manage homepage and categories",
+    description: "Create and update content, manage homepage",
     permissions: [
       "content.read",
       "content.create",
       "content.update",
       "media.upload",
       "homepage.manage",
-      "category.manage",
       "report.view",
     ],
   },

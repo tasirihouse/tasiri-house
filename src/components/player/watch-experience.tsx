@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { MediaImage } from "@/components/media-image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
@@ -342,6 +342,9 @@ function BunnyEmbed({ src, title }: { src: string; title: string }) {
       className="size-full border-0 bg-black"
       allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture; fullscreen"
       allowFullScreen
+      // Bunny matches Allowed Domains against this origin. Keep the origin
+      // visible so localhost / production hosts can be allowlisted.
+      referrerPolicy="strict-origin-when-cross-origin"
     />
   );
 }
@@ -359,7 +362,7 @@ function LockedStage({
 }) {
   return (
     <div className="relative size-full overflow-hidden bg-black">
-      <Image
+      <MediaImage
         src={poster}
         alt=""
         fill

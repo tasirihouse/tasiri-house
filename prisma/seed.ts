@@ -2,7 +2,7 @@ import "dotenv/config";
 
 import { createHash, randomBytes } from "node:crypto";
 import { PrismaNeon } from "@prisma/adapter-neon";
-import { PrismaClient } from "../src/generated/prisma/client";
+import { PrismaClient } from "../generated/prisma/client";
 import {
   BUILT_IN_ROLES,
   PERMISSION_KEYS,

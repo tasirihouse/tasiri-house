@@ -230,8 +230,8 @@ function AttentionPanel({
       </header>
       {items.length === 0 ? (
         <p className="text-slate px-4 py-8 text-sm leading-relaxed">
-          Nothing is waiting. Failed processing, drafts, payment exceptions and
-          rights about to expire will list here once those records exist.
+          Nothing is waiting. Failed processing, drafts and payment exceptions
+          will list here once those records exist.
         </p>
       ) : (
         <ul>

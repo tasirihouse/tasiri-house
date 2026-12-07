@@ -1,13 +1,21 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { cn } from "cn";
-import { CmsCommandPalette } from "@/components/cms/shell/command-palette";
 import { CmsSidebar } from "@/components/cms/shell/cms-sidebar";
 import { CmsTopbar } from "@/components/cms/shell/cms-topbar";
 import { CMS_SIDEBAR_COOKIE } from "@/lib/cms/cookies";
 import type { CmsShellModel } from "@/lib/cms/shell-model";
+
+const CmsCommandPalette = dynamic(
+  () =>
+    import("@/components/cms/shell/command-palette").then(
+      (mod) => mod.CmsCommandPalette,
+    ),
+  { ssr: false },
+);
 
 export function CmsShell({
   shell,
@@ -84,11 +92,13 @@ export function CmsShell({
           {children}
         </main>
       </div>
-      <CmsCommandPalette
-        shell={shell}
-        open={searchOpen}
-        onOpenChange={setSearchOpen}
-      />
+      {searchOpen ? (
+        <CmsCommandPalette
+          shell={shell}
+          open={searchOpen}
+          onOpenChange={setSearchOpen}
+        />
+      ) : null}
     </div>
   );
 }

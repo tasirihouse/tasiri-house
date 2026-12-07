@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { MediaImage } from "@/components/media-image";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import {
@@ -181,7 +181,7 @@ export function TitleDetail({
 
           <div className="order-1 mx-auto w-full max-w-[320px] lg:order-2 lg:mx-0 lg:justify-self-end">
             <div className="relative aspect-[2/3] overflow-hidden rounded-2xl border border-[var(--brand-border)] bg-[var(--brand-card-alt)] shadow-[0_24px_60px_-28px_rgba(0,0,0,0.45)]">
-              <Image
+              <MediaImage
                 src={title.poster}
                 alt={title.title}
                 fill
@@ -264,7 +264,7 @@ export function TitleDetail({
                   className="group w-[42vw] max-w-[180px] shrink-0 space-y-2 sm:w-auto sm:max-w-none"
                 >
                   <div className="relative aspect-[2/3] overflow-hidden rounded-xl border border-[var(--brand-border)] bg-[var(--brand-card-alt)]">
-                    <Image
+                    <MediaImage
                       src={item.poster}
                       alt={item.title}
                       fill
@@ -357,7 +357,7 @@ function EpisodeCard({
       }}
       className="group relative h-[148px] w-[108px] shrink-0 overflow-hidden rounded-xl border border-[var(--brand-border)] bg-[var(--brand-card-alt)]"
     >
-      <Image
+      <MediaImage
         src={episode.poster}
         alt=""
         fill

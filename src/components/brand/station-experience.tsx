@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { MediaImage } from "@/components/media-image";
 import Link from "next/link";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { Check, Eye, Heart, Info, Play, Plus } from "lucide-react";
@@ -172,7 +172,7 @@ export function StationExperience({
                   active ? "opacity-100" : "pointer-events-none opacity-0",
                 )}
               >
-                <Image
+                <MediaImage
                   src={slide.image}
                   alt={slide.imageAlt}
                   fill
@@ -309,7 +309,7 @@ export function StationExperience({
                   href={stationContinueHref(brand.slug, item)}
                   className="group bg-hero relative aspect-[2.15/1] w-[72vw] max-w-[280px] shrink-0 snap-start overflow-hidden rounded-lg border border-[var(--brand-border)] text-left transition duration-300 sm:w-auto sm:max-w-none"
                 >
-                  <Image
+                  <MediaImage
                     src={item.image}
                     alt={item.title}
                     fill
@@ -430,7 +430,7 @@ export function StationExperience({
                     href={stationTitleHref(brand.slug, item)}
                     className="group bg-hero relative aspect-[16/10] w-full overflow-hidden rounded-lg border border-[var(--brand-border)] text-left transition duration-300 focus-visible:outline-none"
                   >
-                    <Image
+                    <MediaImage
                       src={item.image}
                       alt={item.title}
                       fill
@@ -499,7 +499,7 @@ export function StationExperience({
             className="overflow-hidden border-[var(--brand-border)] bg-[var(--brand-card)] p-0 text-[var(--brand-ink)] sm:max-w-lg"
           >
             <div className="bg-hero relative aspect-video w-full overflow-hidden">
-              <Image
+              <MediaImage
                 src={flagship.image}
                 alt={flagship.title}
                 fill

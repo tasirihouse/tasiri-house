@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { MediaImage } from "@/components/media-image";
 import { useState, type CSSProperties } from "react";
 import {
   Check,
@@ -194,7 +194,7 @@ export function ContentUnlockDialog({
           <div className="flex items-center gap-3.5 pr-8">
             {poster ? (
               <div className="relative size-12 shrink-0 overflow-hidden rounded-xl border border-[var(--brand-border)] bg-black shadow-xs">
-                <Image
+                <MediaImage
                   src={poster}
                   alt={contentTitle}
                   fill

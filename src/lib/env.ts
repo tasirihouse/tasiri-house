@@ -27,6 +27,11 @@ export const env = createEnv({
     BUNNY_API_KEY: z.string().min(1).optional(),
     BUNNY_TOKEN_KEY: z.string().min(1).optional(),
     BUNNY_CDN_HOSTNAME: z.string().min(1).optional(),
+    /** Bunny Storage zone for posters and stills. */
+    BUNNY_STORAGE_ZONE: z.string().min(1).optional(),
+    BUNNY_STORAGE_PASSWORD: z.string().min(1).optional(),
+    BUNNY_STORAGE_ENDPOINT: z.url().optional(),
+    BUNNY_CDN_URL: z.url().optional(),
   },
   client: {
     NEXT_PUBLIC_APP_URL: z.url(),
@@ -45,6 +50,10 @@ export const env = createEnv({
     BUNNY_API_KEY: process.env.BUNNY_API_KEY,
     BUNNY_TOKEN_KEY: process.env.BUNNY_TOKEN_KEY,
     BUNNY_CDN_HOSTNAME: process.env.BUNNY_CDN_HOSTNAME,
+    BUNNY_STORAGE_ZONE: process.env.BUNNY_STORAGE_ZONE,
+    BUNNY_STORAGE_PASSWORD: process.env.BUNNY_STORAGE_PASSWORD,
+    BUNNY_STORAGE_ENDPOINT: process.env.BUNNY_STORAGE_ENDPOINT,
+    BUNNY_CDN_URL: process.env.BUNNY_CDN_URL,
     NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
   },
 
