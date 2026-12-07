@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { MediaImage } from "@/components/media-image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Check, Info, Play, Plus } from "lucide-react";
@@ -100,7 +100,7 @@ export function LandingHero({
                 active ? "opacity-100" : "pointer-events-none opacity-0",
               )}
             >
-              <Image
+              <MediaImage
                 src={slide.image}
                 alt={slide.imageAlt}
                 fill
@@ -227,7 +227,7 @@ export function LandingHero({
       <Dialog open={infoOpen} onOpenChange={setInfoOpen}>
         <DialogContent className="border-hairline bg-linen overflow-hidden p-0 sm:max-w-lg">
           <div className="bg-hero relative aspect-video w-full overflow-hidden">
-            <Image
+            <MediaImage
               src={current.image}
               alt={current.imageAlt}
               fill

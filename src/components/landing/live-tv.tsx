@@ -19,16 +19,6 @@ import {
 import { brandHref } from "@/lib/brands";
 import { cn } from "@/lib/utils";
 
-const channelStyles: Record<string, string> = {
-  "live-1": "from-[#5e2b19] via-[#7c3b24] to-[#4a2113] border-eko/50",
-  "live-2": "from-[#21364b] via-[#314f6c] to-[#19293a] border-city/50",
-  "live-3": "from-[#18181b] via-[#27272a] to-[#141416] border-white/15",
-  "live-4": "from-[#542218] via-[#6e2f20] to-[#3f1911] border-eko/45",
-  "live-5": "from-[#35231b] via-[#4b3126] to-[#261913] border-eko/35",
-  "live-6": "from-[#1e3244] via-[#2a455d] to-[#162533] border-city/45",
-  "live-7": "from-[#1c232d] via-[#283240] to-[#13181f] border-city/35",
-};
-
 export function LiveTv({
   items = defaultChannels,
   brand,
@@ -72,13 +62,9 @@ export function LiveTv({
           </p>
         </div>
 
-        <div className="no-scrollbar -mx-[clamp(1rem,3vw,2.5rem)] flex snap-x snap-mandatory gap-2 overflow-x-auto px-[clamp(1rem,3vw,2.5rem)] sm:mx-0 sm:gap-2.5 sm:px-0 lg:grid lg:grid-cols-7 lg:overflow-visible">
+        <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:max-w-xl">
           {channels.map((channel) => {
-            const tileTone =
-              channelStyles[channel.id] ??
-              (channel.brand === "eko"
-                ? "from-[#5e2b19] to-[#4a2113] border-eko/40"
-                : "from-[#21364b] to-[#19293a] border-city/40");
+            const isEko = channel.brand === "eko";
 
             return (
               <button
@@ -86,23 +72,23 @@ export function LiveTv({
                 type="button"
                 onClick={() => setSelectedChannel(channel)}
                 className={cn(
-                  "group can-hover:hover:-translate-y-0.5 can-hover:hover:shadow-md relative flex h-[clamp(36px,5.4dvh,76px)] w-[34vw] max-w-[140px] shrink-0 snap-start items-center justify-center overflow-hidden rounded-lg border bg-gradient-to-br px-2.5 text-center transition duration-200 sm:w-[22vw] sm:max-w-[160px] lg:w-auto lg:max-w-none xl:px-3",
-                  tileTone,
+                  "group can-hover:hover:-translate-y-0.5 can-hover:hover:shadow-md relative flex h-[clamp(72px,10dvh,112px)] items-center justify-center overflow-hidden rounded-xl border transition duration-200",
+                  isEko
+                    ? "border-eko/30 bg-transparent p-4 sm:p-5"
+                    : "border-city/40 bg-[#0b1a14] p-2 sm:p-3",
                 )}
               >
-                <Image
-                  src={channel.image}
-                  alt=""
-                  fill
-                  aria-hidden="true"
-                  className="can-hover:group-hover:scale-105 can-hover:group-hover:opacity-30 object-cover opacity-20 mix-blend-luminosity transition duration-300"
-                  sizes="(max-width: 640px) 34vw, (max-width: 1024px) 22vw, 14vw"
-                />
-                <span className="relative truncate text-[clamp(0.65rem,1.25dvh,0.875rem)] font-extrabold tracking-tight text-white uppercase">
-                  {channel.name}
+                <span className="relative block h-full w-full">
+                  <Image
+                    src={channel.image}
+                    alt={channel.name}
+                    fill
+                    className="can-hover:group-hover:scale-105 object-contain transition duration-300"
+                    sizes="(max-width: 1024px) 50vw, 280px"
+                  />
                 </span>
                 <span
-                  className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-emerald-400"
+                  className="absolute top-2 right-2 size-1.5 rounded-full bg-emerald-400"
                   aria-hidden="true"
                 />
               </button>
@@ -119,27 +105,26 @@ export function LiveTv({
       >
         {selectedChannel && (
           <DialogContent className="border-hairline bg-linen overflow-hidden p-0 sm:max-w-md">
-            <div className="bg-hero relative aspect-video w-full overflow-hidden">
+            <div
+              className={cn(
+                "relative aspect-video w-full overflow-hidden",
+                selectedChannel.brand === "eko" ? "bg-linen" : "bg-[#0b1a14]",
+              )}
+            >
               <Image
                 src={selectedChannel.image}
                 alt={selectedChannel.name}
                 fill
-                className="object-cover"
+                className={cn(
+                  "object-contain",
+                  selectedChannel.brand === "eko" ? "p-8" : "p-4",
+                )}
                 sizes="460px"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
               <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-black/70 px-2.5 py-1 text-[10px] font-bold tracking-wider text-white uppercase">
                 <span className="size-1.5 rounded-full bg-emerald-400" />
                 Live Broadcast
               </span>
-              <div className="absolute right-4 bottom-3 left-4 text-white">
-                <p className="text-[11px] font-semibold text-white/75">
-                  {selectedChannel.label}
-                </p>
-                <h3 className="font-display text-2xl font-bold">
-                  {selectedChannel.name}
-                </h3>
-              </div>
             </div>
 
             <div className="space-y-4 p-5">

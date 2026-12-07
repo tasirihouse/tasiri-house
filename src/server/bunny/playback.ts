@@ -8,7 +8,11 @@ import { bunnyEmbedToken } from "@/server/bunny/embed-token";
 /** Long enough for a feature to finish if the browser re-requests the file. */
 const EMBED_TTL_SECONDS = 60 * 60 * 4;
 
-function signEmbedUrl(videoId: string, expires: number) {
+export function signEmbedUrl(
+  videoId: string,
+  expires: number,
+  options?: { autoplay?: boolean },
+) {
   const libraryId = env.BUNNY_LIBRARY_ID;
   const key = env.BUNNY_TOKEN_KEY;
   if (!libraryId || !key) return null;
@@ -17,11 +21,17 @@ function signEmbedUrl(videoId: string, expires: number) {
   const query = new URLSearchParams({
     token,
     expires: String(expires),
-    autoplay: "true",
+    autoplay: options?.autoplay === false ? "false" : "true",
     preload: "true",
   });
 
   return `https://player.mediadelivery.net/embed/${libraryId}/${videoId}?${query}`;
+}
+
+/** Short-lived CMS preview embed. Safe to show after an upload finishes encoding. */
+export function cmsPreviewEmbedUrl(videoId: string) {
+  const expires = Math.floor(Date.now() / 1000) + 60 * 30;
+  return signEmbedUrl(videoId, expires, { autoplay: false });
 }
 
 /**

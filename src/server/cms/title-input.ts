@@ -8,18 +8,7 @@ export class TitleInputError extends Error {
   }
 }
 
-const CATEGORIES = [
-  "DRAMA",
-  "THRILLER",
-  "COMEDY",
-  "DOCUMENTARY",
-  "ACTION",
-  "MYSTERY",
-  "MUSIC",
-  "ROMANCE",
-] as const;
-
-export type StoredCategoryInput = (typeof CATEGORIES)[number];
+export type StoredCategoryInput = string;
 
 export type ParsedTitleInput = {
   brandId: string;
@@ -70,8 +59,8 @@ export function parseTitleInput(formData: FormData): ParsedTitleInput {
     throw new TitleInputError("Choose an orientation.");
   }
 
-  const category = text(formData, "category", 20);
-  if (!(CATEGORIES as readonly string[]).includes(category)) {
+  const category = text(formData, "category", 40).toUpperCase();
+  if (!/^[A-Z][A-Z0-9_]{1,39}$/.test(category)) {
     throw new TitleInputError("Choose a category.");
   }
 
@@ -90,7 +79,7 @@ export function parseTitleInput(formData: FormData): ParsedTitleInput {
     10,
   );
   if (!Number.isInteger(freeThrough) || freeThrough < 0 || freeThrough > 500) {
-    throw new TitleInputError("Free episodes must be a number from 0 to 500.");
+    throw new TitleInputError("Viewer access must be a number from 0 to 500.");
   }
 
   const tags = [
@@ -132,7 +121,7 @@ export function parseTitleInput(formData: FormData): ParsedTitleInput {
 export function parseFreeThrough(raw: string) {
   const freeThrough = Number.parseInt(raw.trim(), 10);
   if (!Number.isInteger(freeThrough) || freeThrough < 0 || freeThrough > 500) {
-    throw new TitleInputError("Free episodes must be a number from 0 to 500.");
+    throw new TitleInputError("Viewer access must be a number from 0 to 500.");
   }
   return freeThrough;
 }
@@ -144,6 +133,7 @@ export type ParsedEpisodeInput = {
   poster: string;
   src: string;
   bunnyVideoId: string | null;
+  trailerBunnyVideoId: string | null;
   seasonNumber: number | null;
 };
 
@@ -162,13 +152,20 @@ export function parseEpisodeInput(formData: FormData): ParsedEpisodeInput {
   }
 
   const bunny = text(formData, "bunnyVideoId", 80);
+  const trailer = text(formData, "trailerBunnyVideoId", 80);
+  const src = text(formData, "src", 500);
+  if (!bunny && !src) {
+    throw new TitleInputError("Upload a video or provide a video file URL.");
+  }
+
   return {
     name: required(text(formData, "name", 160), "Episode name"),
     plot: required(text(formData, "plot", 4000), "Plot"),
     durationLabel: required(text(formData, "durationLabel", 20), "Duration"),
     poster: required(text(formData, "poster", 500), "Poster"),
-    src: required(text(formData, "src", 500), "Video file"),
+    src: src || (bunny ? `bunny://${bunny}` : ""),
     bunnyVideoId: bunny || null,
+    trailerBunnyVideoId: trailer || null,
     seasonNumber,
   };
 }

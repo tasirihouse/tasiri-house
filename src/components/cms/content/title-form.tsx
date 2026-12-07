@@ -1,33 +1,38 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import {
   createTitleAction,
   updateTitleAction,
   type CatalogueFormState,
 } from "@/app/(cms)/cms/content/actions";
+import {
+  MovieAccessFields,
+  SeriesAccessFields,
+} from "@/components/cms/content/access-fields";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Select, selectClassName } from "@/components/ui/select";
 import { formatLagosInput } from "@/lib/cms/lagos-time";
 import {
   statusLabel,
   TITLE_STATUS_VALUES,
   type TitleStatusValue,
 } from "@/lib/cms/title-status";
+import { cn } from "cn";
 
-const controlClass =
-  "border-input bg-background h-8 w-full rounded-lg border px-2 text-sm";
+const controlClass = cn(selectClassName, "h-8 px-2 pr-9");
 
-const CATEGORIES = [
-  ["DRAMA", "Drama"],
-  ["THRILLER", "Thriller"],
-  ["COMEDY", "Comedy"],
-  ["DOCUMENTARY", "Documentary"],
-  ["ACTION", "Action"],
-  ["MYSTERY", "Mystery"],
-  ["MUSIC", "Music"],
-  ["ROMANCE", "Romance"],
+const FALLBACK_CATEGORIES = [
+  { value: "DRAMA", label: "Drama" },
+  { value: "THRILLER", label: "Thriller" },
+  { value: "COMEDY", label: "Comedy" },
+  { value: "DOCUMENTARY", label: "Documentary" },
+  { value: "ACTION", label: "Action" },
+  { value: "MYSTERY", label: "Mystery" },
+  { value: "MUSIC", label: "Music" },
+  { value: "ROMANCE", label: "Romance" },
 ] as const;
 
 export type TitleFormValues = {
@@ -37,7 +42,7 @@ export type TitleFormValues = {
   slug: string;
   kind: "SERIES" | "SINGLE";
   orientation: "PORTRAIT" | "LANDSCAPE";
-  category: (typeof CATEGORIES)[number][0];
+  category: string;
   tagline: string;
   synopsis: string;
   badge: string;
@@ -75,23 +80,32 @@ export function TitleForm({
   brands,
   title,
   permissions,
+  hidePosterField = false,
+  categories = [...FALLBACK_CATEGORIES],
 }: {
   mode: "create" | "edit";
   brands: { id: string; name: string }[];
   title?: TitleFormValues;
   permissions: { update: boolean; publish: boolean; archive: boolean };
+  /** When media is edited in a separate panel, keep poster in a hidden input. */
+  hidePosterField?: boolean;
+  categories?: { value: string; label: string }[];
 }) {
   const action = mode === "create" ? createTitleAction : updateTitleAction;
   const [state, formAction, pending] = useActionState<
     CatalogueFormState,
     FormData
   >(action, null);
+  const [kind, setKind] = useState<"SERIES" | "SINGLE">(
+    title?.kind ?? "SERIES",
+  );
   const locked = mode === "edit" || brands.length === 1;
   const canEditFields = mode === "create" || permissions.update;
   const statuses = statusOptions(
     permissions,
     mode === "edit" ? title?.status : undefined,
   );
+  const isMovie = kind === "SINGLE";
 
   return (
     <form action={formAction} className="grid gap-4 sm:grid-cols-2">
@@ -153,16 +167,28 @@ export function TitleForm({
 
       <Field>
         <FieldLabel htmlFor="kind">Kind</FieldLabel>
-        <select
-          id="kind"
-          name="kind"
-          className={controlClass}
-          disabled={!canEditFields}
-          defaultValue={title?.kind ?? "SERIES"}
-        >
-          <option value="SERIES">Series</option>
-          <option value="SINGLE">Movie</option>
-        </select>
+        {mode === "edit" ? (
+          <>
+            <input type="hidden" name="kind" value={kind} />
+            <p className="text-ink flex h-8 items-center text-sm">
+              {isMovie ? "Movie" : "Series"}
+            </p>
+          </>
+        ) : (
+          <Select
+            id="kind"
+            name="kind"
+            className={controlClass}
+            disabled={!canEditFields}
+            value={kind}
+            onChange={(event) =>
+              setKind(event.target.value === "SINGLE" ? "SINGLE" : "SERIES")
+            }
+          >
+            <option value="SERIES">Series</option>
+            <option value="SINGLE">Movie</option>
+          </Select>
+        )}
       </Field>
 
       <Field>
@@ -172,11 +198,11 @@ export function TitleForm({
           name="category"
           className={controlClass}
           disabled={!canEditFields}
-          defaultValue={title?.category ?? "DRAMA"}
+          defaultValue={title?.category ?? categories[0]?.value ?? "DRAMA"}
         >
-          {CATEGORIES.map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
+          {categories.map((category) => (
+            <option key={category.value} value={category.value}>
+              {category.label}
             </option>
           ))}
         </select>
@@ -191,8 +217,8 @@ export function TitleForm({
           disabled={!canEditFields}
           defaultValue={title?.orientation ?? "LANDSCAPE"}
         >
-          <option value="LANDSCAPE">Landscape</option>
-          <option value="PORTRAIT">Portrait</option>
+          <option value="LANDSCAPE">Landscape · 16:9</option>
+          <option value="PORTRAIT">Portrait · 9:16</option>
         </select>
       </Field>
 
@@ -234,17 +260,21 @@ export function TitleForm({
         />
       </Field>
 
-      <Field className="sm:col-span-2">
-        <FieldLabel htmlFor="poster">Poster URL</FieldLabel>
-        <Input
-          id="poster"
-          name="poster"
-          required
-          disabled={!canEditFields}
-          defaultValue={title?.poster}
-          placeholder="/posters/title.jpg or https://"
-        />
-      </Field>
+      {hidePosterField ? (
+        <input type="hidden" name="poster" value={title?.poster ?? ""} />
+      ) : (
+        <Field className="sm:col-span-2">
+          <FieldLabel htmlFor="poster">Poster URL</FieldLabel>
+          <Input
+            id="poster"
+            name="poster"
+            required
+            disabled={!canEditFields}
+            defaultValue={title?.poster}
+            placeholder="/posters/title.jpg or https://"
+          />
+        </Field>
+      )}
 
       <Field>
         <FieldLabel htmlFor="badge">Badge</FieldLabel>
@@ -268,18 +298,19 @@ export function TitleForm({
         />
       </Field>
 
-      <Field>
-        <FieldLabel htmlFor="freeThrough">Free episodes</FieldLabel>
-        <Input
-          id="freeThrough"
-          name="freeThrough"
-          type="number"
-          min={0}
-          max={500}
-          disabled={!canEditFields}
-          defaultValue={title?.freeThrough ?? 0}
-        />
-      </Field>
+      <div className="sm:col-span-2">
+        {isMovie ? (
+          <MovieAccessFields
+            freeThrough={title?.freeThrough ?? 1}
+            disabled={!canEditFields}
+          />
+        ) : (
+          <SeriesAccessFields
+            freeThrough={title?.freeThrough ?? 0}
+            disabled={!canEditFields}
+          />
+        )}
+      </div>
 
       <Field>
         <FieldLabel htmlFor="tags">Tags</FieldLabel>
@@ -351,11 +382,7 @@ export function TitleForm({
 
       <div className="flex items-center gap-3 sm:col-span-2">
         <Button type="submit" disabled={pending}>
-          {pending
-            ? "Saving…"
-            : mode === "create"
-              ? "Create title"
-              : "Save title"}
+          {pending ? "Saving…" : mode === "create" ? "Create title" : "Save"}
         </Button>
         {state?.error ? <FieldError>{state.error}</FieldError> : null}
       </div>

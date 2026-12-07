@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { MediaImage } from "@/components/media-image";
 import Link from "next/link";
 import { ArrowRight, Heart, Play } from "lucide-react";
 import {
@@ -72,7 +72,7 @@ export function ContinueWatching({
               href={continueHref(item)}
               className="group border-hairline bg-hero relative h-[clamp(62px,10.2dvh,144px)] w-[58vw] max-w-[225px] shrink-0 snap-start overflow-hidden rounded-lg border transition duration-300 sm:w-auto sm:max-w-none"
             >
-              <Image
+              <MediaImage
                 src={item.image}
                 alt={item.title}
                 fill

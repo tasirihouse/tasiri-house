@@ -43,4 +43,5 @@ yarn-error.log*
 next-env.d.ts
 
 # Prisma generated client
+/generated/
 /src/generated/

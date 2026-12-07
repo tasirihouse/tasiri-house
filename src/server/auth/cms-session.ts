@@ -3,6 +3,7 @@ import "server-only";
 import { cache } from "react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { cmsAuth } from "@/lib/cms-auth";
 import {
   loadPrincipal,
@@ -11,6 +12,8 @@ import {
 } from "@/server/auth/rbac";
 
 export const getCmsSession = cache(async () => {
+  // Session validation compares expiry against wall-clock time — request-only.
+  await connection();
   return cmsAuth.api.getSession({ headers: await headers() });
 });
 

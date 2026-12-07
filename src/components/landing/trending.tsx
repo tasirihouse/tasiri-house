@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { MediaImage } from "@/components/media-image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -134,7 +134,7 @@ export function TrendingRail({
               href={trendingWatchHref(item)}
               className="group border-hairline bg-hero relative h-[clamp(60px,9.5dvh,118px)] w-[48vw] max-w-[195px] shrink-0 snap-start overflow-hidden rounded-lg border text-left transition duration-300 sm:w-[calc((100%-2*0.75rem)/3)] sm:max-w-none lg:w-[calc((100%-3*0.875rem)/4)] xl:w-[calc((100%-4*0.875rem)/5)]"
             >
-              <Image
+              <MediaImage
                 src={item.image}
                 alt={item.title}
                 fill

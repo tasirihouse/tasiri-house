@@ -15,15 +15,24 @@ import { navigationFor } from "@/lib/cms/navigation";
 import type { CmsShellModel } from "@/lib/cms/shell-model";
 import { requireCmsTwoFactor } from "@/server/auth/cms-session";
 import { canAnywhere } from "@/server/auth/rbac";
+import { withDevDataCache } from "@/server/dev-data-cache";
 
-export const getCmsRequestContext = cache(async () => {
-  const { session, principal } = await requireCmsTwoFactor();
-  const [brands, roleGrants, jar] = await Promise.all([
+const DEV_BRANDS_TTL_MS = 30_000;
+
+const loadActiveBrands = cache(async () =>
+  withDevDataCache("cms:active-brands", DEV_BRANDS_TTL_MS, () =>
     prisma.brand.findMany({
       where: { status: "ACTIVE" },
       orderBy: { name: "asc" },
       select: { id: true, slug: true, name: true },
     }),
+  ),
+);
+
+export const getCmsRequestContext = cache(async () => {
+  const { session, principal } = await requireCmsTwoFactor();
+  const [brands, roleGrants, jar] = await Promise.all([
+    loadActiveBrands(),
     prisma.userRole.findMany({
       where: { userId: session.user.id },
       select: {
@@ -87,12 +96,13 @@ export async function loadCmsShell(): Promise<CmsShellModel> {
   const alerts: CmsShellModel["alerts"] = [];
 
   if (canSee("role.assign") || canSee("user.manage")) {
+    const now = new Date();
     const [invites, missingTwoFactor] = await Promise.all([
       canSee("role.assign")
         ? prisma.staffInvite.count({
             where: {
               acceptedAt: null,
-              expiresAt: { gt: new Date() },
+              expiresAt: { gt: now },
               ...(ctx.brandId ? { brandId: ctx.brandId } : {}),
             },
           })

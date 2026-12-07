@@ -13,10 +13,8 @@ describe("navigationFor()", () => {
     expect(labels(() => true)).toEqual([
       "Dashboard",
       "Content",
-      "Media",
       "Homepage",
       "Categories",
-      "Rights",
       "Orders",
       "Subscriptions",
       "Plans",
@@ -36,19 +34,12 @@ describe("navigationFor()", () => {
     const visible = labels(
       (permission) =>
         permission === "content.read" ||
+        permission === "content.create" ||
         permission === "content.update" ||
         permission === "media.upload" ||
-        permission === "homepage.manage" ||
-        permission === "category.manage",
+        permission === "homepage.manage",
     );
-    expect(visible).toEqual([
-      "Dashboard",
-      "Content",
-      "Media",
-      "Homepage",
-      "Categories",
-      "Rights",
-    ]);
+    expect(visible).toEqual(["Dashboard", "Content", "Homepage"]);
   });
 
   it("gives support users, support tools, and orders", () => {

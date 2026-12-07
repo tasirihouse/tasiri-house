@@ -1,4 +1,4 @@
-import type { PrismaClient } from "../src/generated/prisma/client";
+import type { PrismaClient } from "../generated/prisma/client";
 import { heroSlides, liveChannels, trending } from "../src/lib/landing-content";
 import {
   resolveWatchSlug,
@@ -146,16 +146,23 @@ export async function seedCatalogue(prisma: PrismaClient) {
     });
   }
 
+  const keepSlugs = liveChannels.map((channel) => channel.id);
+
   for (const [index, channel] of liveChannels.entries()) {
-    const existing = await prisma.liveChannel.findUnique({
-      where: { slug: channel.id },
-    });
-    if (existing) continue;
     const stationId = brandId.get(channel.brand);
     if (!stationId) continue;
-    await prisma.liveChannel.create({
-      data: {
+    await prisma.liveChannel.upsert({
+      where: { slug: channel.id },
+      create: {
         slug: channel.id,
+        name: channel.name,
+        label: channel.label,
+        program: channel.program,
+        brandId: stationId,
+        image: channel.image,
+        position: index,
+      },
+      update: {
         name: channel.name,
         label: channel.label,
         program: channel.program,
@@ -165,4 +172,8 @@ export async function seedCatalogue(prisma: PrismaClient) {
       },
     });
   }
+
+  await prisma.liveChannel.deleteMany({
+    where: { slug: { notIn: keepSlugs } },
+  });
 }

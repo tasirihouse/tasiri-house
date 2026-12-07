@@ -5,7 +5,7 @@ import type {
 } from "@/lib/player-content";
 import type { BrandSlug } from "@/lib/landing-content";
 
-const CATEGORY_LABEL = {
+const CATEGORY_LABEL: Record<string, string> = {
   DRAMA: "Drama",
   THRILLER: "Thriller",
   COMEDY: "Comedy",
@@ -14,19 +14,28 @@ const CATEGORY_LABEL = {
   MYSTERY: "Mystery",
   MUSIC: "Music",
   ROMANCE: "Romance",
-} as const;
+};
 
-export type StoredCategory = keyof typeof CATEGORY_LABEL;
+export type StoredCategory = string;
 
-export function categoryLabel(category: StoredCategory): ContentCategory {
-  return CATEGORY_LABEL[category];
+export function categoryLabel(category: string): ContentCategory {
+  if (CATEGORY_LABEL[category]) {
+    return CATEGORY_LABEL[category] as ContentCategory;
+  }
+  const pretty = category
+    .toLowerCase()
+    .split("_")
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
+  return (pretty || category) as ContentCategory;
 }
 
 export function categoryKey(label: string): StoredCategory | null {
   const entry = Object.entries(CATEGORY_LABEL).find(
     ([, value]) => value === label,
   );
-  return (entry?.[0] as StoredCategory | undefined) ?? null;
+  return entry?.[0] ?? null;
 }
 
 export type StoredTitle = {

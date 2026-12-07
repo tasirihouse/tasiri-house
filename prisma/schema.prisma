@@ -3,7 +3,9 @@
 
 generator client {
   provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  // Keep generated client outside `src/` so Turbopack/TS watchers
+  // are not scanning thousands of lines of generated models on every save.
+  output   = "../generated/prisma"
 }
 
 datasource db {
@@ -329,44 +331,45 @@ enum TitleStatus {
   ARCHIVED
 }
 
-enum ContentCategory {
-  DRAMA
-  THRILLER
-  COMEDY
-  DOCUMENTARY
-  ACTION
-  MYSTERY
-  MUSIC
-  ROMANCE
-}
-
 enum PlacementSurface {
   HERO
   TRENDING
 }
 
+model Category {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  label     String
+  position  Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([position])
+}
+
 model Title {
-  id           String           @id @default(cuid())
-  slug         String
-  brandId      String
-  kind         TitleKind
-  orientation  VideoOrientation
-  category     ContentCategory
-  name         String
-  tagline      String
-  synopsis     String
-  badge        String?
-  ageLabel     String?
-  year         Int
-  poster       String
-  freeThrough  Int              @default(0)
-  viewsLabel   String           @default("0")
-  likesLabel   String           @default("0")
-  savesLabel   String           @default("0")
-  status       TitleStatus      @default(DRAFT)
-  publishedAt  DateTime?
-  createdAt    DateTime         @default(now())
-  updatedAt    DateTime         @updatedAt
+  id                  String           @id @default(cuid())
+  slug                String
+  brandId             String
+  kind                TitleKind
+  orientation         VideoOrientation
+  category            String
+  name                String
+  tagline             String
+  synopsis            String
+  badge               String?
+  ageLabel            String?
+  year                Int
+  poster              String
+  trailerBunnyVideoId String?
+  freeThrough         Int              @default(0)
+  viewsLabel          String           @default("0")
+  likesLabel          String           @default("0")
+  savesLabel          String           @default("0")
+  status              TitleStatus      @default(DRAFT)
+  publishedAt         DateTime?
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
 
   brand       Brand                @relation(fields: [brandId], references: [id], onDelete: Cascade)
   episodes    Episode[]
@@ -379,18 +382,19 @@ model Title {
 }
 
 model Episode {
-  id            String   @id @default(cuid())
-  titleId       String
-  number        Int
-  seasonNumber  Int?
-  name          String
-  plot          String
-  durationLabel String
-  poster        String
-  src           String
-  bunnyVideoId  String?
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  id                  String   @id @default(cuid())
+  titleId             String
+  number              Int
+  seasonNumber        Int?
+  name                String
+  plot                String
+  durationLabel       String
+  poster              String
+  src                 String
+  bunnyVideoId        String?
+  trailerBunnyVideoId String?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
 
   title Title @relation(fields: [titleId], references: [id], onDelete: Cascade)
 

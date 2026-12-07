@@ -1,7 +1,8 @@
 import "server-only";
 
+import { cache } from "react";
 import { prisma } from "@/lib/prisma";
-import type { UserStatus } from "@/generated/prisma/client";
+import type { UserStatus } from "@generated/prisma/client";
 import { ForbiddenError } from "@/server/auth/errors";
 import {
   GLOBAL_ONLY_PERMISSION_SET,
@@ -19,49 +20,51 @@ export type Principal = {
   grants: PermissionGrant[];
 };
 
-export async function loadPrincipal(userId: string): Promise<Principal> {
-  const user = await prisma.staffUser.findUnique({
-    where: { id: userId },
-    select: {
-      id: true,
-      status: true,
-      userRoles: {
-        select: {
-          brandId: true,
-          role: {
-            select: {
-              permissions: {
-                select: {
-                  permission: { select: { key: true } },
+export const loadPrincipal = cache(
+  async (userId: string): Promise<Principal> => {
+    const user = await prisma.staffUser.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        status: true,
+        userRoles: {
+          select: {
+            brandId: true,
+            role: {
+              select: {
+                permissions: {
+                  select: {
+                    permission: { select: { key: true } },
+                  },
                 },
               },
             },
           },
         },
       },
-    },
-  });
+    });
 
-  if (!user) {
-    return { userId, status: "DELETED", grants: [] };
-  }
-
-  const grants: PermissionGrant[] = [];
-  for (const userRole of user.userRoles) {
-    for (const rolePermission of userRole.role.permissions) {
-      grants.push({
-        permission: rolePermission.permission.key as PermissionKey,
-        brandId: userRole.brandId,
-      });
+    if (!user) {
+      return { userId, status: "DELETED", grants: [] };
     }
-  }
 
-  return {
-    userId: user.id,
-    status: user.status,
-    grants,
-  };
-}
+    const grants: PermissionGrant[] = [];
+    for (const userRole of user.userRoles) {
+      for (const rolePermission of userRole.role.permissions) {
+        grants.push({
+          permission: rolePermission.permission.key as PermissionKey,
+          brandId: userRole.brandId,
+        });
+      }
+    }
+
+    return {
+      userId: user.id,
+      status: user.status,
+      grants,
+    };
+  },
+);
 
 /**
  * Fail-closed access check.

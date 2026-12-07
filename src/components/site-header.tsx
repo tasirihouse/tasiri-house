@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { MediaImage } from "@/components/media-image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -327,10 +327,10 @@ export function SiteHeader({
                   <Radio className="text-city mt-0.5 size-4 shrink-0" />
                   <div className="space-y-0.5">
                     <p className="text-ink text-xs font-semibold">
-                      City Pulse Live Session
+                      The City Live
                     </p>
                     <p className="text-slate text-[11px]">
-                      7 channels currently broadcasting on air
+                      2 channels currently broadcasting on air
                     </p>
                   </div>
                 </DropdownMenuItem>
@@ -593,7 +593,7 @@ export function SiteHeader({
                   className="hover:bg-canvas flex items-center gap-3 rounded-lg p-2 transition"
                 >
                   <div className="bg-hero relative h-12 w-20 shrink-0 overflow-hidden rounded-md">
-                    <Image
+                    <MediaImage
                       src={item.image}
                       alt={item.title}
                       fill

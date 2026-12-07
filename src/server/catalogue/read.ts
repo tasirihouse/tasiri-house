@@ -13,11 +13,16 @@ import type { WatchTitle } from "@/lib/player-content";
 import { titleHref } from "@/lib/player-content";
 import { prisma } from "@/lib/prisma";
 import {
+  categoryLabel,
   isBrandSlug,
   relatedTitles,
   toWatchTitle,
   type StoredTitle,
 } from "@/server/catalogue/map";
+import { withDevDataCache } from "@/server/dev-data-cache";
+
+/** Keeps public catalogue reads warm across local HMR / rapid navigations. */
+const DEV_CATALOGUE_TTL_MS = 20_000;
 
 const episodeSelect = {
   id: true,
@@ -222,140 +227,207 @@ function toLive(row: {
   };
 }
 
-export const getHouseRails = cache(async () => {
-  const published = { title: publishedWhere(await requestNow()) };
-  const [heroes, cards, channels] = await Promise.all([
-    prisma.homepagePlacement.findMany({
-      where: { surface: "HERO", ...published },
-      orderBy: { position: "asc" },
-      include: placementInclude,
-    }),
-    prisma.homepagePlacement.findMany({
-      where: { surface: "TRENDING", ...published },
-      orderBy: { position: "asc" },
-      include: placementInclude,
-    }),
-    prisma.liveChannel.findMany({
-      orderBy: { position: "asc" },
-      include: { brand: { select: { slug: true } } },
-    }),
-  ]);
-
-  return {
-    hero: heroes
-      .map(toHero)
-      .filter((slide): slide is HeroSlide => slide !== null),
-    trending: cards
-      .map(toTrending)
-      .filter((item): item is TrendingItem => item !== null),
-    live: channels
-      .map(toLive)
-      .filter((channel): channel is LiveChannel => channel !== null),
-  };
-});
-
-export const getStationTrending = cache(async (brand: BrandSlug) => {
-  const cards = await prisma.homepagePlacement.findMany({
-    where: {
-      surface: "TRENDING",
-      showOnBoth: false,
-      brand: { slug: brand },
-      title: { ...publishedWhere(await requestNow()), brand: { slug: brand } },
-    },
-    orderBy: { position: "asc" },
-    include: placementInclude,
-  });
-  return cards
-    .map(toTrending)
-    .filter((item): item is TrendingItem => item !== null);
-});
-
-export const getStationHero = cache(async (brand: BrandSlug) => {
-  const slides = await prisma.homepagePlacement.findMany({
-    where: {
-      surface: "HERO",
-      brand: { slug: brand },
-      title: publishedWhere(await requestNow()),
-    },
-    orderBy: { position: "asc" },
-    include: placementInclude,
-  });
-  return slides
-    .map(toHero)
-    .filter((slide): slide is HeroSlide => slide !== null);
-});
-
-export type { CatalogueSearchHit };
-
-export const getCatalogueSearch = cache(
-  async (brand?: BrandSlug): Promise<CatalogueSearchHit[]> => {
-    const [titles, channels] = await Promise.all([
-      prisma.title.findMany({
-        where: {
-          ...publishedWhere(await requestNow()),
-          ...(brand ? { brand: { slug: brand } } : {}),
-        },
-        orderBy: { name: "asc" },
-        select: {
-          slug: true,
-          name: true,
-          year: true,
-          badge: true,
-          poster: true,
-          category: true,
-          brand: { select: { slug: true, name: true } },
-        },
+export const getHouseRails = cache(async () =>
+  withDevDataCache("catalogue:house-rails", DEV_CATALOGUE_TTL_MS, async () => {
+    const published = { title: publishedWhere(await requestNow()) };
+    const [heroes, cards, channels] = await Promise.all([
+      prisma.homepagePlacement.findMany({
+        where: { surface: "HERO", ...published },
+        orderBy: { position: "asc" },
+        include: placementInclude,
+      }),
+      prisma.homepagePlacement.findMany({
+        where: { surface: "TRENDING", ...published },
+        orderBy: { position: "asc" },
+        include: placementInclude,
       }),
       prisma.liveChannel.findMany({
-        where: brand ? { brand: { slug: brand } } : {},
         orderBy: { position: "asc" },
         include: { brand: { select: { slug: true } } },
       }),
     ]);
 
-    const titleHits: CatalogueSearchHit[] = titles.flatMap((title) => {
-      if (!isBrandSlug(title.brand.slug)) return [];
-      return [
-        {
-          id: title.slug,
-          title: title.name,
-          subtitle: `${categoryName(title.category)} · ${title.year} · ${title.brand.name}`,
-          badge: title.badge ?? title.brand.name,
-          image: title.poster,
-          href: titleHref(title.brand.slug, title.slug),
-        },
-      ];
-    });
+    return {
+      hero: heroes
+        .map(toHero)
+        .filter((slide): slide is HeroSlide => slide !== null),
+      trending: cards
+        .map(toTrending)
+        .filter((item): item is TrendingItem => item !== null),
+      live: channels
+        .map(toLive)
+        .filter((channel): channel is LiveChannel => channel !== null),
+    };
+  }),
+);
 
-    const liveHits: CatalogueSearchHit[] = channels.flatMap((channel) => {
-      const live = toLive(channel);
-      if (!live) return [];
-      return [
-        {
-          id: live.id,
-          title: live.name,
-          subtitle: `Live · ${live.program}`,
-          badge: "LIVE",
-          image: live.image,
-          href: `/${live.brand}`,
-        },
-      ];
-    });
+export const getStationTrending = cache(async (brand: BrandSlug) =>
+  withDevDataCache(
+    `catalogue:station-trending:${brand}`,
+    DEV_CATALOGUE_TTL_MS,
+    async () => {
+      const now = await requestNow();
+      const [cards, publishedTitles] = await Promise.all([
+        prisma.homepagePlacement.findMany({
+          where: {
+            surface: "TRENDING",
+            showOnBoth: false,
+            brand: { slug: brand },
+            title: { ...publishedWhere(now), brand: { slug: brand } },
+          },
+          orderBy: { position: "asc" },
+          include: placementInclude,
+        }),
+        prisma.title.findMany({
+          where: {
+            ...publishedWhere(now),
+            brand: { slug: brand },
+          },
+          orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
+          select: {
+            id: true,
+            slug: true,
+            name: true,
+            tagline: true,
+            synopsis: true,
+            poster: true,
+            year: true,
+            category: true,
+            badge: true,
+            likesLabel: true,
+            viewsLabel: true,
+            brand: { select: { slug: true } },
+          },
+        }),
+      ]);
 
-    return [...titleHits, ...liveHits];
-  },
+      const fromPlacements = cards
+        .map(toTrending)
+        .filter((item): item is TrendingItem => item !== null);
+      const placedSlugs = new Set(fromPlacements.map((item) => item.slug));
+
+      const fromCatalogue: TrendingItem[] = publishedTitles.flatMap((title) => {
+        if (!isBrandSlug(title.brand.slug) || placedSlugs.has(title.slug)) {
+          return [];
+        }
+        return [
+          {
+            id: `title-${title.slug}`,
+            rank: "",
+            categoryTag: categoryName(title.category),
+            title: title.name,
+            genre: categoryName(title.category),
+            meta: title.tagline,
+            year: String(title.year),
+            resolution: "HD",
+            badge: {
+              label: title.badge ?? "NEW",
+              tone: brand === "eko" || brand === "city" ? brand : "neutral",
+            },
+            brand,
+            image: title.poster,
+            synopsis: title.synopsis,
+            href: titleHref(title.brand.slug, title.slug),
+            slug: title.slug,
+            homeBrand: title.brand.slug,
+            likesLabel: title.likesLabel,
+            viewsLabel: title.viewsLabel,
+          },
+        ];
+      });
+
+      return [...fromPlacements, ...fromCatalogue];
+    },
+  ),
+);
+
+export const getStationHero = cache(async (brand: BrandSlug) =>
+  withDevDataCache(
+    `catalogue:station-hero:${brand}`,
+    DEV_CATALOGUE_TTL_MS,
+    async () => {
+      const slides = await prisma.homepagePlacement.findMany({
+        where: {
+          surface: "HERO",
+          brand: { slug: brand },
+          title: publishedWhere(await requestNow()),
+        },
+        orderBy: { position: "asc" },
+        include: placementInclude,
+      });
+      return slides
+        .map(toHero)
+        .filter((slide): slide is HeroSlide => slide !== null);
+    },
+  ),
+);
+
+export type { CatalogueSearchHit };
+
+export const getCatalogueSearch = cache(
+  async (brand?: BrandSlug): Promise<CatalogueSearchHit[]> =>
+    withDevDataCache(
+      `catalogue:search:${brand ?? "all"}`,
+      DEV_CATALOGUE_TTL_MS,
+      async () => {
+        const [titles, channels] = await Promise.all([
+          prisma.title.findMany({
+            where: {
+              ...publishedWhere(await requestNow()),
+              ...(brand ? { brand: { slug: brand } } : {}),
+            },
+            orderBy: { name: "asc" },
+            select: {
+              slug: true,
+              name: true,
+              year: true,
+              badge: true,
+              poster: true,
+              category: true,
+              brand: { select: { slug: true, name: true } },
+            },
+          }),
+          prisma.liveChannel.findMany({
+            where: brand ? { brand: { slug: brand } } : {},
+            orderBy: { position: "asc" },
+            include: { brand: { select: { slug: true } } },
+          }),
+        ]);
+
+        const titleHits: CatalogueSearchHit[] = titles.flatMap((title) => {
+          if (!isBrandSlug(title.brand.slug)) return [];
+          return [
+            {
+              id: title.slug,
+              title: title.name,
+              subtitle: `${categoryName(title.category)} · ${title.year} · ${title.brand.name}`,
+              badge: title.badge ?? title.brand.name,
+              image: title.poster,
+              href: titleHref(title.brand.slug, title.slug),
+            },
+          ];
+        });
+
+        const liveHits: CatalogueSearchHit[] = channels.flatMap((channel) => {
+          const live = toLive(channel);
+          if (!live) return [];
+          return [
+            {
+              id: live.id,
+              title: live.name,
+              subtitle: `Live · ${live.program}`,
+              badge: "LIVE",
+              image: live.image,
+              href: `/${live.brand}`,
+            },
+          ];
+        });
+
+        return [...titleHits, ...liveHits];
+      },
+    ),
 );
 
 function categoryName(category: StoredTitle["category"]) {
-  const labels: Record<StoredTitle["category"], string> = {
-    DRAMA: "Drama",
-    THRILLER: "Thriller",
-    COMEDY: "Comedy",
-    DOCUMENTARY: "Documentary",
-    ACTION: "Action",
-    MYSTERY: "Mystery",
-    MUSIC: "Music",
-    ROMANCE: "Romance",
-  };
-  return labels[category];
+  return categoryLabel(category);
 }
