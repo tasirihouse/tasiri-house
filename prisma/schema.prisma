@@ -1,5 +1,5 @@
 // Tasiri House — Foundation schema
-// Prisma ORM 7 + Neon PostgreSQL
+// Prisma ORM 7 + PostgreSQL (local Docker / Neon)
 
 generator client {
   provider = "prisma-client"

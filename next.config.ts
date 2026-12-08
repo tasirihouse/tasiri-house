@@ -24,7 +24,13 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   // Keep native / heavy server packages out of the RSC bundler graph.
-  serverExternalPackages: ["@prisma/adapter-neon", "qrcode", "sharp"],
+  serverExternalPackages: [
+    "@prisma/adapter-neon",
+    "@prisma/adapter-pg",
+    "pg",
+    "qrcode",
+    "sharp",
+  ],
   experimental: {
     // Faster cold `next dev` / lower idle memory; pages compile on first visit.
     preloadEntriesOnStart: false,

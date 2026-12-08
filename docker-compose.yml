@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: tasiri-house-postgres
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: tasiri
+      POSTGRES_PASSWORD: tasiri
+      POSTGRES_DB: tasiri
+    volumes:
+      - tasiri_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tasiri -d tasiri"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  tasiri_pg_data:
