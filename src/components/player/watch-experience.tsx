@@ -3,13 +3,24 @@
 import { MediaImage } from "@/components/media-image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useTransition } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import { ArrowLeft, Bookmark, Heart, Lock, Share2 } from "lucide-react";
 import { toast } from "sonner";
 import { ContentUnlockDialog } from "@/components/player/content-unlock-dialog";
 import { EpisodeGrid } from "@/components/player/episode-grid";
 import { VideoPlayer } from "@/components/player/video-player";
+import { useWatchResumeAt } from "@/hooks/use-continue-watching";
 import type { BrandTheme } from "@/lib/brands";
+import { CONTINUE_WATCHING_MIN_SECONDS } from "@/lib/continue-watching";
+import { saveWatchProgress } from "@/lib/continue-watching-store";
 import {
   episodeBatches,
   titleHref,
@@ -18,6 +29,25 @@ import {
   type WatchTitle,
 } from "@/lib/player-content";
 import { cn } from "@/lib/utils";
+
+function parseDurationLabel(label: string): number {
+  const hours = label.match(/(\d+)\s*h/i);
+  const minutes = label.match(/(\d+)\s*m/i);
+  if (hours || minutes) {
+    return (
+      (hours ? Number.parseInt(hours[1]!, 10) * 3600 : 0) +
+      (minutes ? Number.parseInt(minutes[1]!, 10) * 60 : 0)
+    );
+  }
+  const parts = label.split(":").map((part) => Number.parseInt(part, 10));
+  if (parts.length === 3 && parts.every(Number.isFinite)) {
+    return parts[0]! * 3600 + parts[1]! * 60 + parts[2]!;
+  }
+  if (parts.length === 2 && parts.every(Number.isFinite)) {
+    return parts[0]! * 60 + parts[1]!;
+  }
+  return 0;
+}
 
 export function WatchExperience({
   brand,
@@ -63,6 +93,65 @@ export function WatchExperience({
       ? `${episode.plot.slice(0, 110).trimEnd()}…`
       : episode.plot;
   const isDark = brand.mode === "dark";
+
+  const resumeAt = useWatchResumeAt(title.slug, episode.number);
+
+  const recordProgress = useCallback(
+    (positionSeconds: number, durationSeconds: number) => {
+      if (episode.locked) return;
+      saveWatchProgress({
+        titleId: title.id,
+        slug: title.slug,
+        brand: title.brand,
+        kind: title.kind,
+        title: title.title,
+        episodeId: episode.id,
+        episodeNumber: episode.number,
+        episodeTitle: episode.title,
+        image: episode.poster || title.poster,
+        positionSeconds,
+        durationSeconds:
+          durationSeconds > 0
+            ? durationSeconds
+            : parseDurationLabel(episode.durationLabel),
+        updatedAt: Date.now(),
+      });
+    },
+    [episode, title],
+  );
+
+  // Bunny iframe does not expose time updates — record after a short dwell and
+  // flush again on leave (Activity cleanup used to cancel the timer with no save).
+  useEffect(() => {
+    if (episode.locked || !episode.embedUrl) return;
+    const durationSeconds =
+      parseDurationLabel(episode.durationLabel) || 15 * 60;
+    const startedAt = Date.now();
+    let saved = false;
+
+    const save = (positionSeconds: number) => {
+      saved = true;
+      recordProgress(positionSeconds, durationSeconds);
+    };
+
+    const timer = window.setTimeout(() => {
+      save(CONTINUE_WATCHING_MIN_SECONDS);
+    }, CONTINUE_WATCHING_MIN_SECONDS * 1000);
+
+    return () => {
+      window.clearTimeout(timer);
+      const watched = (Date.now() - startedAt) / 1000;
+      if (!saved && watched >= 1) {
+        save(Math.max(watched, CONTINUE_WATCHING_MIN_SECONDS));
+      }
+    };
+  }, [
+    episode.id,
+    episode.locked,
+    episode.embedUrl,
+    episode.durationLabel,
+    recordProgress,
+  ]);
 
   function selectEpisode(next: WatchEpisode) {
     if (next.locked) {
@@ -169,6 +258,10 @@ export function WatchExperience({
                     poster={episode.poster}
                     orientation={title.orientation}
                     title={`${title.title} — ${episode.title}`}
+                    startAt={resumeAt}
+                    onProgress={({ positionSeconds, durationSeconds }) => {
+                      recordProgress(positionSeconds, durationSeconds);
+                    }}
                     onNext={hasNext ? playNext : undefined}
                     hasNext={hasNext}
                     onEnded={() => {
@@ -335,9 +428,21 @@ export function WatchExperience({
 }
 
 function BunnyEmbed({ src, title }: { src: string; title: string }) {
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+
+  // Activity hides the watch route with display:none — iframes keep playing.
+  // Blank the src on hide; restore when the page becomes visible again.
+  useLayoutEffect(() => {
+    const iframe = iframeRef.current;
+    if (iframe) iframe.src = src;
+    return () => {
+      if (iframe) iframe.src = "about:blank";
+    };
+  }, [src]);
+
   return (
     <iframe
-      src={src}
+      ref={iframeRef}
       title={title}
       className="size-full border-0 bg-black"
       allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture; fullscreen"

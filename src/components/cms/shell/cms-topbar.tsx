@@ -10,6 +10,7 @@ import { cmsAuthClient } from "@/lib/cms-auth-client";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -141,30 +142,32 @@ function BrandSwitcher({ shell }: { shell: CmsShellModel }) {
         align="start"
         className="border-hairline bg-linen w-52 rounded-xl border p-1.5"
       >
-        <DropdownMenuLabel className="label-caps px-2 py-1.5">
-          Station
-        </DropdownMenuLabel>
-        {shell.brand.options.map((option) => {
-          const selected = option.slug === shell.brand.scope;
-          return (
-            <DropdownMenuItem
-              key={option.slug}
-              className="cursor-pointer rounded-lg px-2 py-1.5"
-              onClick={() => {
-                startTransition(async () => {
-                  await setCmsBrandAction(option.slug);
-                  router.refresh();
-                });
-              }}
-            >
-              <span
-                className={cn("size-2 rounded-full", brandDot(option.slug))}
-              />
-              <span className="flex-1">{option.label}</span>
-              {selected ? <Check className="text-eko size-3.5" /> : null}
-            </DropdownMenuItem>
-          );
-        })}
+        <DropdownMenuGroup>
+          <DropdownMenuLabel className="label-caps px-2 py-1.5">
+            Station
+          </DropdownMenuLabel>
+          {shell.brand.options.map((option) => {
+            const selected = option.slug === shell.brand.scope;
+            return (
+              <DropdownMenuItem
+                key={option.slug}
+                className="cursor-pointer rounded-lg px-2 py-1.5"
+                onClick={() => {
+                  startTransition(async () => {
+                    await setCmsBrandAction(option.slug);
+                    router.refresh();
+                  });
+                }}
+              >
+                <span
+                  className={cn("size-2 rounded-full", brandDot(option.slug))}
+                />
+                <span className="flex-1">{option.label}</span>
+                {selected ? <Check className="text-eko size-3.5" /> : null}
+              </DropdownMenuItem>
+            );
+          })}
+        </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -197,32 +200,34 @@ function AlertsMenu({ shell }: { shell: CmsShellModel }) {
         align="end"
         className="border-hairline bg-linen w-80 rounded-xl border p-1.5"
       >
-        <DropdownMenuLabel className="px-2 py-1.5">
-          <span className="font-display text-ink text-base font-medium normal-case">
-            Needs attention
-          </span>
-        </DropdownMenuLabel>
-        {shell.alerts.length === 0 ? (
-          <p className="text-slate px-2 py-4 text-sm">
-            Nothing is waiting on you.
-          </p>
-        ) : (
-          shell.alerts.map((alert) => (
-            <DropdownMenuItem
-              key={alert.id}
-              className="cursor-pointer rounded-lg p-0"
-            >
-              <Link href={alert.href} className="block w-full px-2 py-2">
-                <span className="text-ink block text-sm font-medium">
-                  {alert.title}
-                </span>
-                <span className="text-slate mt-0.5 block text-xs">
-                  {alert.detail}
-                </span>
-              </Link>
-            </DropdownMenuItem>
-          ))
-        )}
+        <DropdownMenuGroup>
+          <DropdownMenuLabel className="px-2 py-1.5">
+            <span className="font-display text-ink text-base font-medium normal-case">
+              Needs attention
+            </span>
+          </DropdownMenuLabel>
+          {shell.alerts.length === 0 ? (
+            <p className="text-slate px-2 py-4 text-sm">
+              Nothing is waiting on you.
+            </p>
+          ) : (
+            shell.alerts.map((alert) => (
+              <DropdownMenuItem
+                key={alert.id}
+                className="cursor-pointer rounded-lg p-0"
+              >
+                <Link href={alert.href} className="block w-full px-2 py-2">
+                  <span className="text-ink block text-sm font-medium">
+                    {alert.title}
+                  </span>
+                  <span className="text-slate mt-0.5 block text-xs">
+                    {alert.detail}
+                  </span>
+                </Link>
+              </DropdownMenuItem>
+            ))
+          )}
+        </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>
   );
