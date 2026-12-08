@@ -8,7 +8,7 @@ export default defineConfig({
     seed: "tsx prisma/seed.ts",
   },
   datasource: {
-    // Prisma CLI (migrate, introspect) uses the direct Neon connection
+    // Prisma CLI (migrate, introspect) uses DIRECT_URL (local Docker or Neon direct)
     url: env("DIRECT_URL"),
   },
 });

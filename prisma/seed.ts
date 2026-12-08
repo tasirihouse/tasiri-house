@@ -1,18 +1,16 @@
 import "dotenv/config";
 
 import { createHash, randomBytes } from "node:crypto";
-import { PrismaNeon } from "@prisma/adapter-neon";
 import { PrismaClient } from "../generated/prisma/client";
 import {
   BUILT_IN_ROLES,
   PERMISSION_KEYS,
 } from "../src/server/auth/permissions";
+import { createPrismaAdapter } from "../src/lib/prisma-adapter";
 import { sendAuthEmail } from "../src/server/email/deliver";
 import { seedCatalogue } from "./seed-catalogue";
 
-const adapter = new PrismaNeon({
-  connectionString: process.env.DATABASE_URL!,
-});
+const adapter = createPrismaAdapter(process.env.DATABASE_URL!);
 const prisma = new PrismaClient({ adapter });
 
 const DEFAULT_THEME = {
