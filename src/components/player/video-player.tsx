@@ -39,6 +39,8 @@ export function VideoPlayer({
   orientation,
   title,
   autoPlay = true,
+  startAt = 0,
+  onProgress,
   onEnded,
   onNext,
   hasNext,
@@ -48,6 +50,12 @@ export function VideoPlayer({
   orientation: VideoOrientation;
   title: string;
   autoPlay?: boolean;
+  /** Resume position in seconds (from continue watching). */
+  startAt?: number;
+  onProgress?: (payload: {
+    positionSeconds: number;
+    durationSeconds: number;
+  }) => void;
   onEnded?: () => void;
   onNext?: () => void;
   hasNext?: boolean;
@@ -56,6 +64,14 @@ export function VideoPlayer({
   const shellRef = useRef<HTMLDivElement>(null);
   const hideTimer = useRef<number | null>(null);
   const seekingRef = useRef(false);
+  const lastProgressAt = useRef(0);
+  const startAtRef = useRef(startAt);
+  /** False while Activity-hidden / unmounted — blocks late play() from restarting audio. */
+  const pageActiveRef = useRef(true);
+
+  useLayoutEffect(() => {
+    startAtRef.current = startAt;
+  }, [startAt]);
 
   const [playing, setPlaying] = useState(false);
   const [muted, setMuted] = useState(false);
@@ -95,19 +111,51 @@ export function VideoPlayer({
     setBuffered(end);
   }, []);
 
+  const emitProgress = useEffectEvent(
+    (positionSeconds: number, durationSeconds: number, force = false) => {
+      if (!onProgress) return;
+      const now = Date.now();
+      if (!force && now - lastProgressAt.current < 5000) return;
+      lastProgressAt.current = now;
+      onProgress({ positionSeconds, durationSeconds });
+    },
+  );
+
   const onLoadedMetadata = useEffectEvent(() => {
     const video = videoRef.current;
     if (!video) return;
-    setDuration(video.duration || 0);
+    const durationSeconds = video.duration || 0;
+    setDuration(durationSeconds);
+    const resumeAt = startAtRef.current;
+    if (
+      resumeAt > 0 &&
+      durationSeconds > 0 &&
+      resumeAt < durationSeconds * 0.92
+    ) {
+      video.currentTime = resumeAt;
+      setCurrent(resumeAt);
+    }
     setReady(true);
     syncBuffered();
-    if (autoPlay) {
-      void video.play().catch(() => {
-        // Autoplay with sound may be blocked — fall back to muted start.
-        video.muted = true;
-        setMuted(true);
-        void video.play().catch(() => setPlaying(false));
-      });
+    if (autoPlay && pageActiveRef.current) {
+      void video
+        .play()
+        .then(() => {
+          // Navigate-away can pause before this resolves; stop the late start.
+          if (!pageActiveRef.current) video.pause();
+        })
+        .catch(() => {
+          // Autoplay with sound may be blocked — fall back to muted start.
+          if (!pageActiveRef.current) return;
+          video.muted = true;
+          setMuted(true);
+          void video
+            .play()
+            .then(() => {
+              if (!pageActiveRef.current) video.pause();
+            })
+            .catch(() => setPlaying(false));
+        });
     }
   });
 
@@ -132,35 +180,43 @@ export function VideoPlayer({
       setPlaying(false);
       setControlsVisible(true);
       clearHideTimer();
+      emitProgress(video.currentTime, video.duration || 0, true);
     };
     const onTime = () => {
       if (!seekingRef.current) setCurrent(video.currentTime);
       syncBuffered();
+      emitProgress(video.currentTime, video.duration || 0);
     };
-    const onProgress = () => syncBuffered();
+    const onBuffer = () => syncBuffered();
     const onMeta = () => onLoadedMetadata();
     const onErr = () => setError("Playback failed. Try again.");
     const onEnd = () => {
       setPlaying(false);
       setControlsVisible(true);
+      emitProgress(
+        video.duration || video.currentTime,
+        video.duration || 0,
+        true,
+      );
       onEnded?.();
     };
 
     video.addEventListener("play", onPlay);
     video.addEventListener("pause", onPause);
     video.addEventListener("timeupdate", onTime);
-    video.addEventListener("progress", onProgress);
+    video.addEventListener("progress", onBuffer);
     video.addEventListener("loadedmetadata", onMeta);
     video.addEventListener("error", onErr);
     video.addEventListener("ended", onEnd);
 
     return () => {
       // Stop audio immediately when the source effect tears down (episode change / leave).
+      emitProgress(video.currentTime, video.duration || 0, true);
       video.pause();
       video.removeEventListener("play", onPlay);
       video.removeEventListener("pause", onPause);
       video.removeEventListener("timeupdate", onTime);
-      video.removeEventListener("progress", onProgress);
+      video.removeEventListener("progress", onBuffer);
       video.removeEventListener("loadedmetadata", onMeta);
       video.removeEventListener("error", onErr);
       video.removeEventListener("ended", onEnd);
@@ -170,28 +226,30 @@ export function VideoPlayer({
   /**
    * Next.js Cache Components keeps recently visited routes hidden via React
    * Activity (`display: none`) instead of always unmounting. Hidden <video>
-   * elements keep playing audio — official guidance is to pause in
-   * useLayoutEffect cleanup so sound stops before paint on navigate-away.
+   * elements keep playing audio — pause in useLayoutEffect cleanup (empty deps
+   * so it runs on every Activity hide, not only src changes).
    * @see https://nextjs.org/docs/app/guides/preserving-ui-state
    */
   useLayoutEffect(() => {
     const video = videoRef.current;
+    pageActiveRef.current = true;
     return () => {
+      pageActiveRef.current = false;
       video?.pause();
       if (document.fullscreenElement) {
         void document.exitFullscreen().catch(() => undefined);
       }
     };
-  }, [src]);
+  }, []);
 
   // Also stop audio when the browser tab/window is hidden (switch tab / app).
   useEffect(() => {
-    const video = videoRef.current;
-    if (!video) return;
-
     function onVisibilityChange() {
       if (document.hidden) {
+        pageActiveRef.current = false;
         videoRef.current?.pause();
+      } else {
+        pageActiveRef.current = true;
       }
     }
 
@@ -199,7 +257,7 @@ export function VideoPlayer({
     return () => {
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
-  }, [src]);
+  }, []);
 
   useEffect(() => {
     function onFsChange() {

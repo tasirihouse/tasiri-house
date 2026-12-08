@@ -227,10 +227,90 @@ function toLive(row: {
   };
 }
 
+type PublishedRailTitle = {
+  slug: string;
+  name: string;
+  tagline: string;
+  synopsis: string;
+  poster: string;
+  year: number;
+  category: string;
+  badge: string | null;
+  likesLabel: string;
+  viewsLabel: string;
+  brand: { slug: string; name: string };
+};
+
+const publishedRailSelect = {
+  slug: true,
+  name: true,
+  tagline: true,
+  synopsis: true,
+  poster: true,
+  year: true,
+  category: true,
+  badge: true,
+  likesLabel: true,
+  viewsLabel: true,
+  brand: { select: { slug: true, name: true } },
+} as const;
+
+function titleToHero(title: PublishedRailTitle): HeroSlide | null {
+  if (!isBrandSlug(title.brand.slug)) return null;
+  const genre = categoryName(title.category);
+  return {
+    id: `hero-${title.slug}`,
+    brand: title.badge
+      ? `${title.brand.name} · ${title.badge}`
+      : title.brand.name,
+    brandSlug: title.brand.slug,
+    title: title.name,
+    tagline: title.tagline,
+    description: title.synopsis,
+    meta: `${title.year} · ${genre}`,
+    cast: "",
+    image: title.poster,
+    imageAlt: title.name,
+    href: titleHref(title.brand.slug, title.slug),
+  };
+}
+
+function titleToTrending(
+  title: PublishedRailTitle,
+  rank: string,
+): TrendingItem | null {
+  if (!isBrandSlug(title.brand.slug)) return null;
+  const genre = categoryName(title.category);
+  const tone =
+    title.brand.slug === "eko" || title.brand.slug === "city"
+      ? title.brand.slug
+      : "neutral";
+  return {
+    id: `title-${title.slug}`,
+    rank,
+    categoryTag: genre.toUpperCase(),
+    title: title.name,
+    genre,
+    meta: title.tagline,
+    year: String(title.year),
+    resolution: "HD",
+    badge: { label: title.badge ?? "NEW", tone },
+    brand: title.brand.slug,
+    image: title.poster,
+    synopsis: title.synopsis,
+    href: titleHref(title.brand.slug, title.slug),
+    slug: title.slug,
+    homeBrand: title.brand.slug,
+    likesLabel: title.likesLabel,
+    viewsLabel: title.viewsLabel,
+  };
+}
+
 export const getHouseRails = cache(async () =>
   withDevDataCache("catalogue:house-rails", DEV_CATALOGUE_TTL_MS, async () => {
-    const published = { title: publishedWhere(await requestNow()) };
-    const [heroes, cards, channels] = await Promise.all([
+    const now = await requestNow();
+    const published = { title: publishedWhere(now) };
+    const [heroes, cards, channels, publishedTitles] = await Promise.all([
       prisma.homepagePlacement.findMany({
         where: { surface: "HERO", ...published },
         orderBy: { position: "asc" },
@@ -245,15 +325,46 @@ export const getHouseRails = cache(async () =>
         orderBy: { position: "asc" },
         include: { brand: { select: { slug: true } } },
       }),
+      prisma.title.findMany({
+        where: publishedWhere(now),
+        orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
+        select: publishedRailSelect,
+      }),
     ]);
 
+    const heroFromPlacements = heroes
+      .map(toHero)
+      .filter((slide): slide is HeroSlide => slide !== null);
+    const trendingFromPlacements = cards
+      .map(toTrending)
+      .filter((item): item is TrendingItem => item !== null);
+
+    const hero =
+      heroFromPlacements.length > 0
+        ? heroFromPlacements
+        : publishedTitles
+            .map(titleToHero)
+            .filter((slide): slide is HeroSlide => slide !== null);
+
+    const placedTrendingSlugs = new Set(
+      trendingFromPlacements.map((item) => item.slug),
+    );
+    const trendingFallback = publishedTitles.flatMap((title, index) => {
+      if (placedTrendingSlugs.has(title.slug)) return [];
+      const item = titleToTrending(
+        title,
+        String(trendingFromPlacements.length + index + 1).padStart(2, "0"),
+      );
+      return item ? [item] : [];
+    });
+    const trending =
+      trendingFromPlacements.length > 0
+        ? [...trendingFromPlacements, ...trendingFallback]
+        : trendingFallback;
+
     return {
-      hero: heroes
-        .map(toHero)
-        .filter((slide): slide is HeroSlide => slide !== null),
-      trending: cards
-        .map(toTrending)
-        .filter((item): item is TrendingItem => item !== null),
+      hero,
+      trending,
       live: channels
         .map(toLive)
         .filter((channel): channel is LiveChannel => channel !== null),
@@ -346,17 +457,34 @@ export const getStationHero = cache(async (brand: BrandSlug) =>
     `catalogue:station-hero:${brand}`,
     DEV_CATALOGUE_TTL_MS,
     async () => {
-      const slides = await prisma.homepagePlacement.findMany({
-        where: {
-          surface: "HERO",
-          brand: { slug: brand },
-          title: publishedWhere(await requestNow()),
-        },
-        orderBy: { position: "asc" },
-        include: placementInclude,
-      });
-      return slides
+      const now = await requestNow();
+      const [slides, publishedTitles] = await Promise.all([
+        prisma.homepagePlacement.findMany({
+          where: {
+            surface: "HERO",
+            brand: { slug: brand },
+            title: publishedWhere(now),
+          },
+          orderBy: { position: "asc" },
+          include: placementInclude,
+        }),
+        prisma.title.findMany({
+          where: {
+            ...publishedWhere(now),
+            brand: { slug: brand },
+          },
+          orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
+          select: publishedRailSelect,
+        }),
+      ]);
+
+      const fromPlacements = slides
         .map(toHero)
+        .filter((slide): slide is HeroSlide => slide !== null);
+      if (fromPlacements.length > 0) return fromPlacements;
+
+      return publishedTitles
+        .map(titleToHero)
         .filter((slide): slide is HeroSlide => slide !== null);
     },
   ),
