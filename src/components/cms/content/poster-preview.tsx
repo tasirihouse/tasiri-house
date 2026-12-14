@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { ImageIcon } from "lucide-react";
-import { cmsThumbnailSrc, streamThumbnailVideoId } from "@/lib/bunny-thumbnail";
+import { posterPreviewSource } from "@/lib/bunny-thumbnail";
 import { cn } from "cn";
 
 const RETRY_MS = 2000;
@@ -19,10 +19,9 @@ export function PosterPreview({
   alt?: string;
   className?: string;
 }) {
-  const resolvedVideoId = videoId || streamThumbnailVideoId(src) || "";
-  const displaySrc = resolvedVideoId
-    ? cmsThumbnailSrc(resolvedVideoId)
-    : (src ?? "");
+  const preview = posterPreviewSource(src, videoId);
+  const resolvedVideoId = preview.videoId;
+  const displaySrc = preview.displaySrc;
   const identity = `${displaySrc}|${resolvedVideoId}`;
   const [seenIdentity, setSeenIdentity] = useState(identity);
   const [attempt, setAttempt] = useState(0);
@@ -72,7 +71,11 @@ export function PosterPreview({
         src={resolvedVideoId ? `${displaySrc}&attempt=${attempt}` : displaySrc}
         alt={alt}
         className={cn(className, !ready && "hidden")}
-        onLoad={() => {
+        onLoad={(event) => {
+          if (resolvedVideoId && event.currentTarget.naturalWidth < 2) {
+            setReady(false);
+            return;
+          }
           setReady(true);
         }}
         onError={() => {

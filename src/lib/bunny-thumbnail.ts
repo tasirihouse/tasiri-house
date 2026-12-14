@@ -14,6 +14,24 @@ export function publicThumbnailSrc(videoId: string) {
   return `/api/media/thumbnail?videoId=${encodeURIComponent(videoId)}`;
 }
 
+export function posterPreviewSource(
+  src?: string | null,
+  videoId?: string | null,
+) {
+  const streamFromSrc = streamThumbnailVideoId(src);
+  if (src?.trim() && !streamFromSrc) {
+    return { displaySrc: src, videoId: "" };
+  }
+
+  const resolvedVideoId = videoId || streamFromSrc || "";
+  return {
+    displaySrc: resolvedVideoId
+      ? cmsThumbnailSrc(resolvedVideoId)
+      : (src ?? ""),
+    videoId: resolvedVideoId,
+  };
+}
+
 export function displayCmsImage(url: string) {
   const videoId = streamThumbnailVideoId(url);
   return videoId ? cmsThumbnailSrc(videoId) : url;
