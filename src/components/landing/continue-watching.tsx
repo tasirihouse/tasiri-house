@@ -6,7 +6,7 @@ import {
   type BrandSlug,
   type ContinueItem,
 } from "@/lib/landing-content";
-import { brandHref, titleHref, watchHref } from "@/lib/brands";
+import { brandHref, watchHref } from "@/lib/brands";
 import { getWatchTitle, resolveWatchSlug } from "@/lib/player-content";
 import { cn } from "@/lib/utils";
 
@@ -14,11 +14,10 @@ function continueHref(item: ContinueItem) {
   if (!resolveWatchSlug(item.id)) return brandHref(item.brand);
   const match = item.seasonEpisode.match(/E(\d+)/i);
   const episode = match?.[1] ? Number.parseInt(match[1], 10) : undefined;
-  // Resume straight into the player when an episode is known; otherwise title page.
   if (Number.isFinite(episode)) {
     return watchHref(item.brand, item.id, episode);
   }
-  return titleHref(item.brand, item.id);
+  return watchHref(item.brand, item.id);
 }
 
 export function ContinueWatching({

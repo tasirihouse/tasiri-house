@@ -12,6 +12,7 @@ import {
   type CatalogueFormState,
 } from "@/app/(cms)/cms/content/actions";
 import { BunnyVideoPreview } from "@/components/cms/content/bunny-video-preview";
+import { PosterPreview } from "@/components/cms/content/poster-preview";
 import { DeleteConfirmDialog } from "@/components/cms/content/delete-confirm-dialog";
 import {
   ImageUploader,
@@ -242,10 +243,9 @@ function MediaSection({
           <p className="text-ink mb-3 text-sm font-medium">
             Poster · {isPortrait ? "9:16" : "16:9"}
           </p>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
+          <PosterPreview
             src={title.poster}
-            alt=""
+            videoId={title.featureBunnyVideoId}
             className={cn(
               "border-hairline w-full rounded-2xl border object-cover",
               frameAspectClass(frame),
@@ -340,10 +340,13 @@ function MediaSection({
                     Replace
                   </Button>
                 </div>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+                <PosterPreview
                   src={poster.url}
-                  alt=""
+                  videoId={
+                    isSeries
+                      ? null
+                      : (mainVideo?.videoId ?? title.featureBunnyVideoId)
+                  }
                   className={cn(
                     "border-hairline w-full rounded-2xl border object-cover",
                     frameAspectClass(frame),
@@ -351,17 +354,35 @@ function MediaSection({
                 />
               </div>
             ) : (
-              <ImageUploader
-                label="Poster"
-                required
-                folder="posters"
-                orientation={frame}
-                value={poster}
-                onChange={(value) => {
-                  setPoster(value);
-                  if (value) setReplacingPoster(false);
-                }}
-              />
+              <div className="space-y-3">
+                <ImageUploader
+                  label="Poster"
+                  hint={
+                    isSeries
+                      ? undefined
+                      : "Optional. Uses the video thumbnail if you skip this."
+                  }
+                  required={isSeries}
+                  folder="posters"
+                  orientation={frame}
+                  value={poster}
+                  onChange={(value) => {
+                    setPoster(value);
+                    if (value) setReplacingPoster(false);
+                  }}
+                />
+                {!isSeries &&
+                !poster &&
+                (mainVideo?.videoId || title.featureBunnyVideoId) ? (
+                  <PosterPreview
+                    videoId={mainVideo?.videoId ?? title.featureBunnyVideoId}
+                    className={cn(
+                      "border-hairline w-full rounded-2xl border object-cover",
+                      frameAspectClass(frame),
+                    )}
+                  />
+                ) : null}
+              </div>
             )}
           </div>
 
@@ -478,7 +499,17 @@ function MediaSection({
         </div>
 
         <div className="border-hairline flex flex-wrap items-center gap-3 border-t pt-4">
-          <Button type="submit" disabled={pending || !poster}>
+          <Button
+            type="submit"
+            disabled={
+              pending ||
+              (isSeries
+                ? !poster
+                : !poster &&
+                  (clearMain ||
+                    !(mainVideo?.videoId || title.featureBunnyVideoId)))
+            }
+          >
             {pending ? "Saving media…" : "Save media"}
           </Button>
           {state?.error ? <FieldError>{state.error}</FieldError> : null}
@@ -693,10 +724,9 @@ function EpisodeCard({
                     </Button>
                   ) : null}
                 </div>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+                <PosterPreview
                   src={poster.url}
-                  alt=""
+                  videoId={video?.videoId ?? episode.bunnyVideoId}
                   className={cn(
                     "border-hairline w-full rounded-xl border object-cover",
                     frameAspectClass(orientation),

@@ -13,6 +13,7 @@ import {
   ImageUploader,
   type UploadedImage,
 } from "@/components/cms/content/image-uploader";
+import { PosterPreview } from "@/components/cms/content/poster-preview";
 import {
   VideoUploader,
   type UploadedVideo,
@@ -323,7 +324,7 @@ export function UploadWizard({
     (mode === "series"
       ? Boolean(poster) && seriesEpisodesReady
       : mode === "movie"
-        ? Boolean(poster && mainVideo)
+        ? Boolean(mainVideo)
         : Boolean(mainVideo) && series.length > 0);
 
   const episodesJson = JSON.stringify(
@@ -384,7 +385,7 @@ export function UploadWizard({
             {mode === "series"
               ? "Create the show shell, optional trailer, and add first episodes with +."
               : mode === "movie"
-                ? "Upload one feature film with poster and catalogue copy."
+                ? "Upload one feature film. A poster is optional — the video thumbnail is used if you skip it."
                 : "Attach a numbered episode to an existing series."}
           </p>
         </Field>
@@ -516,13 +517,23 @@ export function UploadWizard({
                 />
                 <ImageUploader
                   label="Poster"
-                  hint="Catalogue art for shelves and the title page."
-                  required
+                  hint="Optional. Uses the video thumbnail on shelves and the title page if you skip this."
                   folder="posters"
                   orientation={mediaFrame}
                   value={poster}
                   onChange={setPoster}
                 />
+                {!poster && mainVideo?.videoId ? (
+                  <div className="space-y-2">
+                    <p className="text-slate text-xs">
+                      Video thumbnail that will be used as the poster
+                    </p>
+                    <PosterPreview
+                      videoId={mainVideo.videoId}
+                      className="border-hairline w-full max-w-sm rounded-2xl border object-cover"
+                    />
+                  </div>
+                ) : null}
               </>
             ) : null}
 
@@ -673,7 +684,7 @@ export function UploadWizard({
                       ? "Upload a poster to continue."
                       : "Finish each added episode’s name and video."
                     : mode === "movie"
-                      ? "Upload the film and a poster to continue."
+                      ? "Upload the film to continue."
                       : series.length === 0
                         ? "Create a series first."
                         : "Upload the episode video to continue."}

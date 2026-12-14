@@ -14,6 +14,7 @@ import { writeAudit } from "@/server/audit";
 import { ForbiddenError } from "@/server/auth/errors";
 import { can, type Principal } from "@/server/auth/rbac";
 import { releaseBunnyMedia } from "@/server/bunny/cleanup";
+import { bunnyThumbnailUrl } from "@/server/bunny/stream";
 import { getCmsRequestContext } from "@/server/cms/context";
 import { categoryExists } from "@/server/cms/categories";
 import {
@@ -610,10 +611,9 @@ export async function saveTitleMediaAction(
     });
     if (!full) return { error: "That title is gone." };
 
-    const poster = String(formData.get("poster") ?? "")
+    const uploadedPoster = String(formData.get("poster") ?? "")
       .trim()
       .slice(0, 500);
-    if (!poster) return { error: "Poster is required." };
 
     const bunnyVideoId =
       String(formData.get("bunnyVideoId") ?? "")
@@ -641,6 +641,21 @@ export async function saveTitleMediaAction(
           ? null
           : (bunnyVideoId ?? previousMainId)
         : previousMainId;
+
+    const poster =
+      uploadedPoster ||
+      (full.kind === "SINGLE" && nextMainId
+        ? bunnyThumbnailUrl(nextMainId)
+        : "") ||
+      "";
+    if (!poster) {
+      return {
+        error:
+          full.kind === "SINGLE"
+            ? "Upload a poster, or keep the film so its thumbnail can be used."
+            : "Poster is required.",
+      };
+    }
 
     await prisma.$transaction(async (tx) => {
       await tx.title.update({

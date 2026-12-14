@@ -58,10 +58,11 @@ export function WatchExperience({
     (item) => item.number === episode.number + 1,
   );
   const hasNext = Boolean(nextEpisode);
+  const synopsisText = title.kind === "single" ? title.synopsis : episode.plot;
   const shortSynopsis =
-    episode.plot.length > 110
-      ? `${episode.plot.slice(0, 110).trimEnd()}…`
-      : episode.plot;
+    synopsisText.length > 110
+      ? `${synopsisText.slice(0, 110).trimEnd()}…`
+      : synopsisText;
   const isDark = brand.mode === "dark";
 
   function selectEpisode(next: WatchEpisode) {
@@ -194,9 +195,9 @@ export function WatchExperience({
                 ? title.title
                 : `Plot of Episode ${episode.number}`}
             </h1>
-            <p className="text-sm leading-relaxed text-[var(--brand-muted)]">
-              {synopsisOpen ? episode.plot : shortSynopsis}
-              {episode.plot.length > 110 && (
+            <p className="text-sm leading-relaxed whitespace-pre-wrap text-[var(--brand-muted)]">
+              {synopsisOpen ? synopsisText : shortSynopsis}
+              {synopsisText.length > 110 && (
                 <button
                   type="button"
                   onClick={() => setSynopsisOpen((open) => !open)}

@@ -145,7 +145,7 @@ export function LandingHero({
               {current.tagline}
             </p>
 
-            <p className="animate-rise-delay-2 landing-hero-desc line-clamp-2 max-w-md text-[clamp(0.75rem,1.35dvh,0.9375rem)] leading-relaxed text-white/80">
+            <p className="animate-rise-delay-2 landing-hero-desc line-clamp-2 max-w-md text-[clamp(0.75rem,1.35dvh,0.9375rem)] leading-relaxed whitespace-pre-wrap text-white/80">
               {current.description}
             </p>
 
@@ -248,7 +248,7 @@ export function LandingHero({
               <DialogTitle className="text-ink text-base font-semibold">
                 {current.tagline}
               </DialogTitle>
-              <DialogDescription className="text-slate text-sm leading-relaxed">
+              <DialogDescription className="text-slate text-sm leading-relaxed whitespace-pre-wrap">
                 {current.description}
               </DialogDescription>
             </DialogHeader>
