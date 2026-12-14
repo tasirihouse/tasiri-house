@@ -35,6 +35,38 @@ export function bunnyPlaylistSrc(videoId: string) {
   return `https://${host}/${videoId}/playlist.m3u8`;
 }
 
+const BUNNY_VIDEO_ID =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function isBunnyVideoId(value: string) {
+  return BUNNY_VIDEO_ID.test(value);
+}
+
+/** Remove a Stream video, including HLS files and Stream thumbnails. */
+export async function deleteBunnyVideo(videoId: string) {
+  if (!isBunnyVideoId(videoId)) {
+    throw new BunnyStreamError("That Bunny video id is not valid.");
+  }
+  const { libraryId, apiKey } = requireStreamConfig();
+  const response = await fetch(
+    `https://video.bunnycdn.com/library/${libraryId}/videos/${encodeURIComponent(videoId)}`,
+    {
+      method: "DELETE",
+      headers: {
+        AccessKey: apiKey,
+        Accept: "application/json",
+      },
+    },
+  );
+
+  if (response.ok || response.status === 404) return;
+
+  const detail = await response.text().catch(() => "");
+  throw new BunnyStreamError(
+    `Could not delete Bunny video (${response.status}). ${detail.slice(0, 180)}`,
+  );
+}
+
 /** Create an empty Bunny Stream video object, then upload bytes with TUS. */
 export async function createBunnyVideo(title: string) {
   const { libraryId, apiKey } = requireStreamConfig();

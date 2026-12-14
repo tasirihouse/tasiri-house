@@ -165,8 +165,8 @@ export function TitleEditor({
         title={`Delete “${title.name}”?`}
         description={
           isSeries
-            ? "This removes the series, all episodes, and homepage placements."
-            : "This removes the movie from the catalogue."
+            ? "This removes the series, all episodes, homepage placements, and the matching Bunny videos and posters."
+            : "This removes the movie from the catalogue and deletes its Bunny video and poster."
         }
         confirmLabel="Delete title"
         onConfirm={() =>
@@ -471,7 +471,7 @@ function MediaSection({
             )}
             {clearMain || clearTrailer ? (
               <p className="text-slate mt-2 text-xs">
-                Video will be cleared when you save media.
+                Video will be removed from Bunny when you save media.
               </p>
             ) : null}
           </div>
@@ -780,7 +780,7 @@ function EpisodeCard({
         open={deleteOpen}
         onOpenChange={setDeleteOpen}
         title={`Delete ${label}?`}
-        description={`“${episode.name}” will be removed from this series.`}
+        description={`“${episode.name}” will be removed from this series, and its Bunny video and still will be deleted.`}
         confirmLabel="Delete episode"
         onConfirm={() =>
           new Promise<void>((resolve, reject) => {

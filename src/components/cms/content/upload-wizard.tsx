@@ -18,6 +18,10 @@ import {
   type UploadedVideo,
 } from "@/components/cms/content/video-uploader";
 import {
+  discardUnusedBunnyImage,
+  discardUnusedBunnyVideo,
+} from "@/lib/cms/discard-upload";
+import {
   MovieAccessFields,
   SeriesAccessFields,
 } from "@/components/cms/content/access-fields";
@@ -332,6 +336,13 @@ export function UploadWizard({
   );
 
   function switchMode(next: Mode) {
+    discardUnusedBunnyVideo(mainVideo?.videoId);
+    discardUnusedBunnyVideo(trailer?.videoId);
+    discardUnusedBunnyImage(poster?.url);
+    for (const draft of episodeDrafts) {
+      discardUnusedBunnyVideo(draft.video?.videoId);
+      discardUnusedBunnyImage(draft.poster?.url);
+    }
     setMode(next);
     setMainVideo(null);
     setTrailer(null);
@@ -467,11 +478,13 @@ export function UploadWizard({
                               ),
                             )
                           }
-                          onRemove={() =>
+                          onRemove={() => {
+                            discardUnusedBunnyVideo(draft.video?.videoId);
+                            discardUnusedBunnyImage(draft.poster?.url);
                             setEpisodeDrafts((current) =>
                               current.filter((item) => item.key !== draft.key),
-                            )
-                          }
+                            );
+                          }}
                         />
                       ))}
                       <Button

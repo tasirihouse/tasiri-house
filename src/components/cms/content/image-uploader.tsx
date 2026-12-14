@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { ImagePlus } from "lucide-react";
 import { cn } from "cn";
+import { discardUnusedBunnyImage } from "@/lib/cms/discard-upload";
 import { Button } from "@/components/ui/button";
 import {
   frameAspectClass,
@@ -60,6 +61,7 @@ export function ImageUploader({
   async function startUpload(file: File) {
     setError(null);
     setPending(true);
+    const previousUrl = value?.url ?? null;
 
     const previewUrl = URL.createObjectURL(file);
     clearLocalPreview();
@@ -80,9 +82,13 @@ export function ImageUploader({
         throw new Error(payload.error || "Could not upload image.");
       }
       onChange({ url: payload.url, fileName: payload.fileName || file.name });
+      if (previousUrl && previousUrl !== payload.url) {
+        discardUnusedBunnyImage(previousUrl);
+      }
       clearLocalPreview();
       setLocalPreview(payload.url);
     } catch (uploadError) {
+      discardUnusedBunnyImage(previousUrl);
       onChange(null);
       setError(
         uploadError instanceof Error
@@ -105,6 +111,7 @@ export function ImageUploader({
   }
 
   function remove() {
+    discardUnusedBunnyImage(value?.url);
     clearLocalPreview();
     onChange(null);
     setError(null);

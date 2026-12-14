@@ -125,3 +125,66 @@ export async function uploadBunnyImage(input: {
     url: `${cdnUrl}/${objectPath}`,
   };
 }
+
+/** Storage object path for a CDN url, or null if the url is not in this zone. */
+export function bunnyStoragePathFromUrl(url: string, cdnUrl: string) {
+  if (url.includes("..") || /%2e/i.test(url) || url.includes("\\")) {
+    return null;
+  }
+  let parsed: URL;
+  let cdn: URL;
+  try {
+    parsed = new URL(url);
+    cdn = new URL(cdnUrl);
+  } catch {
+    return null;
+  }
+  if (parsed.origin !== cdn.origin) return null;
+
+  const prefix = cdn.pathname.replace(/\/+$/, "");
+  const path = parsed.pathname;
+  if (prefix && path !== prefix && !path.startsWith(`${prefix}/`)) {
+    return null;
+  }
+
+  let objectPath: string;
+  try {
+    objectPath = decodeURIComponent(
+      (prefix ? path.slice(prefix.length) : path).replace(/^\/+/, ""),
+    );
+  } catch {
+    return null;
+  }
+  if (
+    !objectPath ||
+    objectPath.includes("..") ||
+    objectPath.includes("\\") ||
+    objectPath.includes("\0")
+  ) {
+    return null;
+  }
+  return objectPath;
+}
+
+/** Delete a Storage object when the url belongs to this zone. */
+export async function deleteBunnyImage(url: string) {
+  const { password, endpoint, cdnUrl } = requireStorageConfig();
+  const objectPath = bunnyStoragePathFromUrl(url, cdnUrl);
+  if (!objectPath) return;
+
+  const encodedPath = objectPath
+    .split("/")
+    .map((segment) => encodeURIComponent(segment))
+    .join("/");
+  const response = await fetch(`${endpoint}/${encodedPath}`, {
+    method: "DELETE",
+    headers: { AccessKey: password },
+  });
+
+  if (response.ok || response.status === 404) return;
+
+  const detail = await response.text().catch(() => "");
+  throw new BunnyStorageError(
+    `Could not delete image (${response.status}). ${detail.slice(0, 180)}`,
+  );
+}
