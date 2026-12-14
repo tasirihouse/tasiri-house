@@ -8,6 +8,7 @@ import { deleteTitleAction } from "@/app/(cms)/cms/content/actions";
 import { DeleteConfirmDialog } from "@/components/cms/content/delete-confirm-dialog";
 import { CmsStatus } from "@/components/cms/cms-page-header";
 import { MediaImage } from "@/components/media-image";
+import { displayCmsImage } from "@/lib/bunny-thumbnail";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Table,
@@ -82,7 +83,7 @@ export function ContentTable({
                       {row.poster.startsWith("http") ||
                       row.poster.startsWith("/") ? (
                         <MediaImage
-                          src={row.poster}
+                          src={displayCmsImage(row.poster)}
                           alt=""
                           fill
                           className="object-cover"

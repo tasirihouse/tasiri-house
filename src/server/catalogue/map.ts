@@ -3,6 +3,7 @@ import type {
   WatchEpisode,
   WatchTitle,
 } from "@/lib/player-content";
+import { displayPublicImage } from "@/lib/bunny-thumbnail";
 import type { BrandSlug } from "@/lib/landing-content";
 
 const CATEGORY_LABEL: Record<string, string> = {
@@ -88,7 +89,7 @@ export function toWatchTitle(record: StoredTitle): WatchTitle | null {
       durationLabel: episode.durationLabel,
       locked: episode.number > record.freeThrough,
       src: episode.src,
-      poster: episode.poster,
+      poster: displayPublicImage(episode.poster),
       bunnyVideoId: episode.bunnyVideoId ?? undefined,
     }));
 
@@ -109,7 +110,7 @@ export function toWatchTitle(record: StoredTitle): WatchTitle | null {
     badge: record.badge ?? undefined,
     ageLabel: record.ageLabel ?? undefined,
     year: String(record.year),
-    poster: record.poster,
+    poster: displayPublicImage(record.poster),
     freeThrough: record.freeThrough,
     episodeCount: episodes.length,
     episodes,

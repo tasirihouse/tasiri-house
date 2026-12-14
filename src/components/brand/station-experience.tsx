@@ -40,7 +40,7 @@ function stationTitleHref(
   const owned = getWatchTitle(slug);
   // Brand pages only deep-link titles that belong to this station.
   if (owned && owned.brand !== brandSlug) return `/${brandSlug}`;
-  return titleHref(brandSlug, slug);
+  return watchHref(brandSlug, slug);
 }
 
 function stationContinueHref(
@@ -55,7 +55,7 @@ function stationContinueHref(
   if (owned && owned.brand !== brandSlug) return `/${brandSlug}`;
   const episode = episodeFromContinue(item);
   if (episode) return watchHref(brandSlug, slug, episode);
-  return titleHref(brandSlug, slug);
+  return watchHref(brandSlug, slug);
 }
 
 const filterOptions = [
@@ -530,7 +530,7 @@ export function StationExperience({
                 <DialogTitle className="text-base font-semibold text-[var(--brand-ink)]">
                   {flagship.tagline}
                 </DialogTitle>
-                <DialogDescription className="text-sm text-[var(--brand-muted)]">
+                <DialogDescription className="text-sm whitespace-pre-wrap text-[var(--brand-muted)]">
                   {flagship.description}
                 </DialogDescription>
               </DialogHeader>
@@ -538,7 +538,7 @@ export function StationExperience({
                 <Link
                   href={
                     resolveWatchSlug(flagship.id)
-                      ? titleHref(brand.slug, flagship.id)
+                      ? watchHref(brand.slug, flagship.id)
                       : flagship.href
                   }
                   onClick={() => setFlagshipInfoOpen(false)}

@@ -326,7 +326,11 @@ export async function createMovieFromUploadAction(
     );
     const poster =
       text(formData, "poster", 500) || bunnyThumbnailUrl(bunnyVideoId) || "";
-    if (!poster) throw new TitleInputError("Poster is required.");
+    if (!poster) {
+      throw new TitleInputError(
+        "Upload a poster, or wait until the film thumbnail is ready.",
+      );
+    }
 
     const brand = await prisma.brand.findFirst({
       where: { id: brandId, status: "ACTIVE" },

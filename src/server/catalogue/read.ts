@@ -10,7 +10,8 @@ import type {
 } from "@/lib/landing-content";
 import type { CatalogueSearchHit } from "@/lib/catalogue-search";
 import type { WatchTitle } from "@/lib/player-content";
-import { titleHref } from "@/lib/player-content";
+import { displayPublicImage } from "@/lib/bunny-thumbnail";
+import { titleHref, watchHref } from "@/lib/player-content";
 import { prisma } from "@/lib/prisma";
 import {
   categoryLabel,
@@ -148,7 +149,7 @@ function toHero(row: {
     description: row.deck,
     meta: row.meta,
     cast: row.castLine,
-    image: row.image,
+    image: displayPublicImage(row.image),
     imageAlt: row.imageAlt || row.headline,
     href: titleHref(row.title.brand.slug, row.title.slug),
   };
@@ -198,9 +199,9 @@ function toTrending(row: {
     resolution: row.resolution,
     badge: { label: row.badgeLabel, tone },
     brand: placementBrand,
-    image: row.image,
+    image: displayPublicImage(row.image),
     synopsis: row.synopsis,
-    href: titleHref(home, row.title.slug),
+    href: watchHref(home, row.title.slug),
     slug: row.title.slug,
     homeBrand: home,
     likesLabel: row.title.likesLabel,
@@ -223,7 +224,7 @@ function toLive(row: {
     label: row.label,
     program: row.program,
     brand: row.brand.slug,
-    image: row.image,
+    image: displayPublicImage(row.image),
   };
 }
 
@@ -269,7 +270,7 @@ function titleToHero(title: PublishedRailTitle): HeroSlide | null {
     description: title.synopsis,
     meta: `${title.year} · ${genre}`,
     cast: "",
-    image: title.poster,
+    image: displayPublicImage(title.poster),
     imageAlt: title.name,
     href: titleHref(title.brand.slug, title.slug),
   };
@@ -296,9 +297,9 @@ function titleToTrending(
     resolution: "HD",
     badge: { label: title.badge ?? "NEW", tone },
     brand: title.brand.slug,
-    image: title.poster,
+    image: displayPublicImage(title.poster),
     synopsis: title.synopsis,
-    href: titleHref(title.brand.slug, title.slug),
+    href: watchHref(title.brand.slug, title.slug),
     slug: title.slug,
     homeBrand: title.brand.slug,
     likesLabel: title.likesLabel,
@@ -436,9 +437,9 @@ export const getStationTrending = cache(async (brand: BrandSlug) =>
               tone: brand === "eko" || brand === "city" ? brand : "neutral",
             },
             brand,
-            image: title.poster,
+            image: displayPublicImage(title.poster),
             synopsis: title.synopsis,
-            href: titleHref(title.brand.slug, title.slug),
+            href: watchHref(title.brand.slug, title.slug),
             slug: title.slug,
             homeBrand: title.brand.slug,
             likesLabel: title.likesLabel,
@@ -530,7 +531,7 @@ export const getCatalogueSearch = cache(
               title: title.name,
               subtitle: `${categoryName(title.category)} · ${title.year} · ${title.brand.name}`,
               badge: title.badge ?? title.brand.name,
-              image: title.poster,
+              image: displayPublicImage(title.poster),
               href: titleHref(title.brand.slug, title.slug),
             },
           ];

@@ -13,6 +13,11 @@ const nextConfig: NextConfig = {
     ];
   },
   images: {
+    localPatterns: [
+      { pathname: "/**", search: "" },
+      { pathname: "/api/media/thumbnail" },
+      { pathname: "/api/cms/media/thumbnail" },
+    ],
     remotePatterns: [
       {
         protocol: "https",

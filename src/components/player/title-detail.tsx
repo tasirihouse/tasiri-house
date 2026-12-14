@@ -95,7 +95,7 @@ export function TitleDetail({
               )}
             </div>
 
-            <p className="max-w-xl text-sm leading-relaxed text-[var(--brand-ink)]/80 sm:text-[15px]">
+            <p className="max-w-xl text-sm leading-relaxed whitespace-pre-wrap text-[var(--brand-ink)]/80 sm:text-[15px]">
               {synopsisOpen ? title.synopsis : shortSynopsis}
               {title.synopsis.length > 180 && (
                 <button
@@ -180,16 +180,25 @@ export function TitleDetail({
           </div>
 
           <div className="order-1 mx-auto w-full max-w-[320px] lg:order-2 lg:mx-0 lg:justify-self-end">
-            <div className="relative aspect-[2/3] overflow-hidden rounded-2xl border border-[var(--brand-border)] bg-[var(--brand-card-alt)] shadow-[0_24px_60px_-28px_rgba(0,0,0,0.45)]">
+            <Link
+              href={watchStart}
+              className="group relative block aspect-[2/3] overflow-hidden rounded-2xl border border-[var(--brand-border)] bg-[var(--brand-card-alt)] shadow-[0_24px_60px_-28px_rgba(0,0,0,0.45)]"
+              aria-label={`Watch ${title.title}`}
+            >
               <MediaImage
                 src={title.poster}
                 alt={title.title}
                 fill
                 priority
-                className="object-cover"
+                className="object-cover transition duration-500 group-hover:scale-[1.03]"
                 sizes="320px"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/10" />
+              <span className="absolute inset-0 flex items-center justify-center">
+                <span className="inline-flex size-14 items-center justify-center rounded-full bg-white/95 text-[#141413] shadow-md transition group-hover:scale-105">
+                  <Play className="ml-0.5 size-5 fill-current" />
+                </span>
+              </span>
               {title.badge && (
                 <span
                   className="absolute top-3 left-3 rounded-md px-2 py-1 text-[10px] font-bold tracking-wider text-white uppercase"
@@ -208,7 +217,7 @@ export function TitleDetail({
                   {title.title}
                 </p>
               </div>
-            </div>
+            </Link>
           </div>
         </section>
 
@@ -260,7 +269,7 @@ export function TitleDetail({
               {related.map((item) => (
                 <Link
                   key={item.slug}
-                  href={titleHref(item.brand, item.slug)}
+                  href={watchHref(item.brand, item.slug)}
                   className="group w-[42vw] max-w-[180px] shrink-0 space-y-2 sm:w-auto sm:max-w-none"
                 >
                   <div className="relative aspect-[2/3] overflow-hidden rounded-xl border border-[var(--brand-border)] bg-[var(--brand-card-alt)]">
