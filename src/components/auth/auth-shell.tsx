@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, Play, Radio, ShieldCheck, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -21,23 +20,11 @@ export function AuthShell({
     <div className="bg-canvas text-ink grid min-h-dvh flex-1 lg:grid-cols-12">
       {/* Left Cinematic Visual Panel (Desktop) */}
       <aside className="bg-hero relative hidden flex-col justify-between overflow-hidden p-10 text-white lg:col-span-5 lg:flex xl:col-span-6 xl:p-14">
-        <Image
-          src={
-            isSignUp
-              ? "/media/landing/continue-2.jpg"
-              : "/media/landing/hero-eyo-festival.jpg"
-          }
-          alt={
-            isSignUp
-              ? "Lagos skyline and nightlife for The City TV"
-              : "Eyo festival ceremony for EKO TV"
-          }
-          fill
-          priority
-          className="object-cover object-center opacity-70"
-          sizes="(max-width: 1024px) 0px, 50vw"
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-[radial-gradient(ellipse_at_20%_15%,rgba(20,83,67,0.55),transparent_55%),radial-gradient(ellipse_at_85%_80%,rgba(110,148,184,0.4),transparent_50%),linear-gradient(165deg,#121214_0%,#1a2220_45%,#111110_100%)]"
         />
-        <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(18,18,20,0.72)_0%,rgba(18,18,20,0.35)_45%,rgba(18,18,20,0.95)_100%)]" />
+        <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(18,18,20,0.35)_0%,rgba(18,18,20,0.2)_45%,rgba(18,18,20,0.88)_100%)]" />
 
         <div className="relative z-10 flex items-center justify-between gap-4">
           <Link href="/" className="group flex items-center gap-2">
@@ -95,9 +82,9 @@ export function AuthShell({
               </p>
             </div>
             <div className="rounded-xl border border-white/10 bg-black/35 p-3.5 backdrop-blur-md">
-              <p className="font-semibold text-white">24/7 Live Channels</p>
+              <p className="font-semibold text-white">Live Channels</p>
               <p className="mt-1 text-white/70">
-                Instant access to 7 live broadcast feeds.
+                Instant access to EKO TV and The City TV.
               </p>
             </div>
           </div>

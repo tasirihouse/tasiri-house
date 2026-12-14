@@ -12,6 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { useContinueWatching } from "@/hooks/use-continue-watching";
 import { type BrandTheme, titleHref, watchHref } from "@/lib/brands";
 import type {
   ContinueItem,
@@ -46,8 +47,10 @@ function stationContinueHref(
   brandSlug: BrandTheme["slug"],
   item: ContinueItem,
 ) {
-  const slug = resolveWatchSlug(item.id);
+  // Prefer the stored slug; legacy in-memory lookup is only a fallback.
+  const slug = resolveWatchSlug(item.id) ?? item.id;
   if (!slug) return `/${brandSlug}`;
+  if (item.brand !== brandSlug) return `/${brandSlug}`;
   const owned = getWatchTitle(slug);
   if (owned && owned.brand !== brandSlug) return `/${brandSlug}`;
   const episode = episodeFromContinue(item);
@@ -81,6 +84,8 @@ export function StationExperience({
   const [activeFilter, setActiveFilter] = useState<FilterOption>("All");
   const [savedIds, setSavedIds] = useState<string[]>([]);
   const [flagshipInfoOpen, setFlagshipInfoOpen] = useState(false);
+  const localContinue = useContinueWatching(brand.slug);
+  const continueRail = localContinue.length > 0 ? localContinue : continueItems;
 
   const boundedIndex = slides.length > 0 ? activeSlideIndex % slides.length : 0;
   const flagship = slides[boundedIndex];
@@ -288,8 +293,8 @@ export function StationExperience({
 
       {/* 2. Straight to Station Videos & Live Streams */}
       <div className="mx-auto flex w-full max-w-[1560px] flex-col gap-6 px-[clamp(1rem,3vw,2.5rem)] py-5 lg:gap-7 lg:py-6">
-        {/* Continue Watching */}
-        {continueItems.length > 0 && (
+        {/* Continue Watching — auto from what they just played (browser store). */}
+        {continueRail.length > 0 && (
           <section
             id="continue-watching"
             aria-labelledby="brand-continue-heading"
@@ -303,7 +308,7 @@ export function StationExperience({
             </h2>
 
             <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3 lg:gap-3.5 xl:grid-cols-4">
-              {continueItems.map((item) => (
+              {continueRail.map((item) => (
                 <Link
                   key={item.id}
                   href={stationContinueHref(brand.slug, item)}
@@ -401,15 +406,19 @@ export function StationExperience({
           {filteredCatalogue.length === 0 ? (
             <div className="flex items-center justify-between rounded-lg border border-[var(--brand-border)] bg-[var(--brand-card)] px-4 py-6">
               <p className="text-xs text-[var(--brand-muted)]">
-                No videos in “{activeFilter}”.
+                {brandCatalogue.length === 0
+                  ? "No published titles yet. Add them in the CMS."
+                  : `No videos in “${activeFilter}”.`}
               </p>
-              <button
-                type="button"
-                onClick={() => setActiveFilter("All")}
-                className="text-xs font-semibold text-[var(--brand-primary)] underline underline-offset-4"
-              >
-                Show all
-              </button>
+              {brandCatalogue.length > 0 && activeFilter !== "All" ? (
+                <button
+                  type="button"
+                  onClick={() => setActiveFilter("All")}
+                  className="text-xs font-semibold text-[var(--brand-primary)] underline underline-offset-4"
+                >
+                  Show all
+                </button>
+              ) : null}
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">

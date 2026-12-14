@@ -81,30 +81,7 @@ export const brandThemes: Record<BrandSlug, BrandTheme> = {
     ctaBg: "#145343",
     ctaInk: "#ffffff",
     sister: "city",
-    schedule: [
-      {
-        id: "eko-sched-1",
-        time: "ON AIR",
-        title: "Evening Lagos Bulletin",
-        channel: "EKO",
-        genre: "News & Culture",
-        isLive: true,
-      },
-      {
-        id: "eko-sched-2",
-        time: "19:30",
-        title: "AJÉ — Director's Encore",
-        channel: "EKO",
-        genre: "Royal Drama",
-      },
-      {
-        id: "eko-sched-3",
-        time: "21:00",
-        title: "West African Craft & Guilds",
-        channel: "EKO",
-        genre: "Documentary",
-      },
-    ],
+    schedule: [],
     nav: [
       { label: "Videos", href: "/eko", matchExact: true },
       { label: "Continue Watching", href: "/eko#continue-watching" },
@@ -138,30 +115,7 @@ export const brandThemes: Record<BrandSlug, BrandTheme> = {
     ctaBg: "#f2efe9",
     ctaInk: "#111110",
     sister: "eko",
-    schedule: [
-      {
-        id: "city-sched-1",
-        time: "ON AIR",
-        title: "Afrobeats Studio Sessions",
-        channel: "The City",
-        genre: "Music Live",
-        isLive: true,
-      },
-      {
-        id: "city-sched-2",
-        time: "20:00",
-        title: "Maritime & Market Report",
-        channel: "The City",
-        genre: "City Desk",
-      },
-      {
-        id: "city-sched-3",
-        time: "22:30",
-        title: "After Hours Roundtable",
-        channel: "The City",
-        genre: "Talk Late",
-      },
-    ],
+    schedule: [],
     nav: [
       { label: "Videos", href: "/city", matchExact: true },
       { label: "Continue Watching", href: "/city#continue-watching" },

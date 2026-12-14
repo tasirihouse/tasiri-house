@@ -11,9 +11,7 @@ import {
   LogOut,
   Menu,
   Play,
-  Radio,
   Search,
-  Sparkles,
   User as UserIcon,
   X,
 } from "lucide-react";
@@ -30,7 +28,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -290,50 +287,35 @@ export function SiteHeader({
                 }
               >
                 <Bell className="size-4" />
-                <span
-                  className={cn(
-                    "bg-eko absolute top-2.5 right-2.5 size-1.5 rounded-full ring-2",
-                    isLanding ? "ring-black/50" : "ring-linen",
-                  )}
-                />
               </DropdownMenuTrigger>
               <DropdownMenuContent
                 align="end"
-                sideOffset={8}
-                className="border-hairline bg-linen w-72 rounded-xl border p-2 shadow-lg"
+                sideOffset={10}
+                className="border-hairline bg-linen w-[min(92vw,20rem)] overflow-hidden rounded-2xl border p-0 shadow-[0_24px_60px_-28px_rgba(18,18,20,0.55)]"
               >
-                <DropdownMenuLabel className="text-slate px-2 py-1.5 text-xs font-semibold tracking-wider uppercase">
-                  On Air & Updates
-                </DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  onClick={() => router.push("/eko")}
-                  className="flex cursor-pointer items-start gap-2.5 rounded-lg p-2.5"
-                >
-                  <Sparkles className="text-eko mt-0.5 size-4 shrink-0" />
-                  <div className="space-y-0.5">
-                    <p className="text-ink text-xs font-semibold">
-                      AJÉ — New Episode Streaming
+                <div className="border-hairline relative overflow-hidden border-b px-4 pt-4 pb-3">
+                  <div
+                    aria-hidden
+                    className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_80%_120%_at_0%_0%,color-mix(in_oklab,var(--eko)_18%,transparent),transparent_55%),radial-gradient(ellipse_70%_100%_at_100%_0%,color-mix(in_oklab,var(--city)_14%,transparent),transparent_50%)]"
+                  />
+                  <div className="relative">
+                    <p className="text-slate text-[10px] font-semibold tracking-[0.16em] uppercase">
+                      Tasiri House
                     </p>
-                    <p className="text-slate text-[11px]">
-                      EKO TV Original · 4K HDR available now
-                    </p>
+                    <h2 className="font-display text-ink mt-0.5 text-xl leading-none font-semibold tracking-[-0.02em]">
+                      Notifications
+                    </h2>
                   </div>
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={() => router.push("/city")}
-                  className="flex cursor-pointer items-start gap-2.5 rounded-lg p-2.5"
-                >
-                  <Radio className="text-city mt-0.5 size-4 shrink-0" />
-                  <div className="space-y-0.5">
-                    <p className="text-ink text-xs font-semibold">
-                      The City Live
-                    </p>
-                    <p className="text-slate text-[11px]">
-                      2 channels currently broadcasting on air
-                    </p>
-                  </div>
-                </DropdownMenuItem>
+                </div>
+                <div className="px-4 py-8 text-center">
+                  <Bell className="text-slate/40 mx-auto size-7" />
+                  <p className="text-ink mt-3 text-sm font-semibold">
+                    You’re all caught up
+                  </p>
+                  <p className="text-slate mt-1 text-[12px] leading-snug">
+                    New episode drops and live updates will show up here.
+                  </p>
+                </div>
               </DropdownMenuContent>
             </DropdownMenu>
 
