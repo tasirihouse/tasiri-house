@@ -10,6 +10,7 @@ import {
   frameMaxWidthClass,
   type CmsFrame,
 } from "@/lib/cms/frame";
+import { discardUnusedBunnyVideo } from "@/lib/cms/discard-upload";
 import {
   formatDurationLabel,
   readVideoDuration,
@@ -75,6 +76,7 @@ export function VideoUploader({
   const inputId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const uploadRef = useRef<Upload | null>(null);
+  const pendingVideoIdRef = useRef<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const [pending, setPending] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -101,6 +103,11 @@ export function VideoUploader({
     setPending(true);
     setProgress(0);
     uploadRef.current?.abort(true);
+    if (pendingVideoIdRef.current) {
+      discardUnusedBunnyVideo(pendingVideoIdRef.current);
+      pendingVideoIdRef.current = null;
+    }
+    const previousVideoId = value?.videoId ?? null;
 
     const previewUrl = URL.createObjectURL(file);
     clearLocalPreview();
@@ -125,6 +132,8 @@ export function VideoUploader({
         throw new Error(payload.error || "Could not start upload.");
       }
 
+      pendingVideoIdRef.current = payload.videoId;
+
       await new Promise<void>((resolve, reject) => {
         const upload = new Upload(file, {
           endpoint: payload.endpoint,
@@ -148,6 +157,7 @@ export function VideoUploader({
             setProgress(Math.round((bytesUploaded / bytesTotal) * 100));
           },
           onSuccess() {
+            pendingVideoIdRef.current = null;
             onChange({
               videoId: payload.videoId,
               fileName: file.name,
@@ -155,6 +165,9 @@ export function VideoUploader({
               thumbnailUrl: payload.thumbnailUrl,
               previewUrl,
             });
+            if (previousVideoId && previousVideoId !== payload.videoId) {
+              discardUnusedBunnyVideo(previousVideoId);
+            }
             resolve();
           },
         });
@@ -162,6 +175,9 @@ export function VideoUploader({
         upload.start();
       });
     } catch (uploadError) {
+      discardUnusedBunnyVideo(pendingVideoIdRef.current);
+      discardUnusedBunnyVideo(previousVideoId);
+      pendingVideoIdRef.current = null;
       onChange(null);
       setError(
         uploadError instanceof Error
@@ -186,6 +202,8 @@ export function VideoUploader({
 
   function remove() {
     uploadRef.current?.abort(true);
+    discardUnusedBunnyVideo(value?.videoId ?? pendingVideoIdRef.current);
+    pendingVideoIdRef.current = null;
     clearLocalPreview();
     onChange(null);
     setProgress(0);

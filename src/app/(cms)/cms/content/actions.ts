@@ -13,6 +13,7 @@ import { prisma } from "@/lib/prisma";
 import { writeAudit } from "@/server/audit";
 import { ForbiddenError } from "@/server/auth/errors";
 import { can, type Principal } from "@/server/auth/rbac";
+import { releaseBunnyMedia } from "@/server/bunny/cleanup";
 import { getCmsRequestContext } from "@/server/cms/context";
 import { categoryExists } from "@/server/cms/categories";
 import {
@@ -224,6 +225,7 @@ export async function updateTitleAction(
         : current.publishedAt;
 
     const previousSlug = current.slug;
+    const previousPoster = current.poster;
     await prisma.$transaction(async (tx) => {
       if (mayUpdate) {
         await tx.titleTag.deleteMany({ where: { titleId: current.id } });
@@ -266,6 +268,10 @@ export async function updateTitleAction(
         tx,
       );
     });
+
+    if (mayUpdate && previousPoster !== input.poster) {
+      await releaseBunnyMedia({ imageUrls: [previousPoster] });
+    }
 
     revalidateCatalogue({
       brandSlug: current.brand.slug,
@@ -341,6 +347,17 @@ export async function saveEpisodeAction(formData: FormData) {
         },
         tx,
       );
+    });
+    await releaseBunnyMedia({
+      videoIds: [
+        existing.bunnyVideoId !== input.bunnyVideoId
+          ? existing.bunnyVideoId
+          : null,
+        existing.trailerBunnyVideoId !== input.trailerBunnyVideoId
+          ? existing.trailerBunnyVideoId
+          : null,
+      ],
+      imageUrls: existing.poster !== input.poster ? [existing.poster] : [],
     });
     revalidateCatalogue({
       brandSlug: title.brand.slug,
@@ -420,6 +437,10 @@ export async function deleteEpisodeAction(formData: FormData) {
         tx,
       );
     });
+    await releaseBunnyMedia({
+      videoIds: [existing.bunnyVideoId, existing.trailerBunnyVideoId],
+      imageUrls: [existing.poster],
+    });
     revalidateCatalogue({
       brandSlug: title.brand.slug,
       slug: title.slug,
@@ -460,6 +481,10 @@ export async function deleteEpisodeByIdAction(input: {
         tx,
       );
     });
+    await releaseBunnyMedia({
+      videoIds: [existing.bunnyVideoId, existing.trailerBunnyVideoId],
+      imageUrls: [existing.poster],
+    });
     revalidateCatalogue({
       brandSlug: title.brand.slug,
       slug: title.slug,
@@ -487,7 +512,16 @@ export async function deleteTitleAction(
         slug: true,
         brandId: true,
         kind: true,
+        poster: true,
+        trailerBunnyVideoId: true,
         brand: { select: { slug: true } },
+        episodes: {
+          select: {
+            poster: true,
+            bunnyVideoId: true,
+            trailerBunnyVideoId: true,
+          },
+        },
       },
     });
     if (!title) return { error: "That title is already gone." };
@@ -519,6 +553,20 @@ export async function deleteTitleAction(
         },
         tx,
       );
+    });
+
+    await releaseBunnyMedia({
+      videoIds: [
+        title.trailerBunnyVideoId,
+        ...title.episodes.flatMap((episode) => [
+          episode.bunnyVideoId,
+          episode.trailerBunnyVideoId,
+        ]),
+      ],
+      imageUrls: [
+        title.poster,
+        ...title.episodes.map((episode) => episode.poster),
+      ],
     });
 
     revalidateCatalogue({
@@ -582,15 +630,24 @@ export async function saveTitleMediaAction(
     const clearTrailer = String(formData.get("clearTrailer") ?? "") === "1";
 
     const { bunnyPlaylistSrc } = await import("@/server/bunny/stream");
+    const nextTrailerId = clearTrailer
+      ? null
+      : (trailerBunnyVideoId ?? full.trailerBunnyVideoId);
+    const feature = full.episodes[0];
+    const previousMainId = feature?.bunnyVideoId ?? null;
+    const nextMainId =
+      full.kind === "SINGLE"
+        ? clearMain
+          ? null
+          : (bunnyVideoId ?? previousMainId)
+        : previousMainId;
 
     await prisma.$transaction(async (tx) => {
       await tx.title.update({
         where: { id: full.id },
         data: {
           poster,
-          trailerBunnyVideoId: clearTrailer
-            ? null
-            : (trailerBunnyVideoId ?? full.trailerBunnyVideoId),
+          trailerBunnyVideoId: nextTrailerId,
         },
       });
 
@@ -639,6 +696,19 @@ export async function saveTitleMediaAction(
         },
         tx,
       );
+    });
+
+    await releaseBunnyMedia({
+      videoIds: [
+        previousMainId !== nextMainId ? previousMainId : null,
+        full.trailerBunnyVideoId !== nextTrailerId
+          ? full.trailerBunnyVideoId
+          : null,
+      ],
+      imageUrls: [
+        full.poster !== poster ? full.poster : null,
+        feature?.poster && feature.poster !== poster ? feature.poster : null,
+      ],
     });
 
     revalidateCatalogue({
@@ -737,6 +807,12 @@ export async function saveEpisodeMediaAction(
         },
         tx,
       );
+    });
+
+    await releaseBunnyMedia({
+      videoIds:
+        existing.bunnyVideoId !== nextBunny ? [existing.bunnyVideoId] : [],
+      imageUrls: existing.poster !== poster ? [existing.poster] : [],
     });
 
     revalidateCatalogue({

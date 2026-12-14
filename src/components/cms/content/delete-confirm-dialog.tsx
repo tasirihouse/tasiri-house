@@ -67,7 +67,7 @@ export function DeleteConfirmDialog({
           </DialogTitle>
           <DialogDescription>
             {description ??
-              "This cannot be undone. The item will be removed from the catalogue."}
+              "This cannot be undone. The item will be removed from the catalogue and from Bunny."}
           </DialogDescription>
         </DialogHeader>
         {error ? <p className="text-destructive text-sm">{error}</p> : null}

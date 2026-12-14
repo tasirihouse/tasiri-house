@@ -159,8 +159,8 @@ export function ContentTable({
         title={target ? `Delete “${target.name}”?` : "Delete title?"}
         description={
           target?.kind === "SERIES"
-            ? "This removes the series, every episode, and homepage placements."
-            : "This removes the movie and its playback file from the catalogue."
+            ? "This removes the series, every episode, homepage placements, and the matching Bunny videos and posters."
+            : "This removes the movie from the catalogue and deletes its Bunny video and poster."
         }
         confirmLabel="Delete title"
         onConfirm={() => {
