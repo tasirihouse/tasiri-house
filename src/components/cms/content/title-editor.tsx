@@ -30,6 +30,7 @@ import { CmsStatus } from "@/components/cms/cms-page-header";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { streamThumbnailVideoId } from "@/lib/bunny-thumbnail";
 import { frameAspectClass, frameMaxWidthClass } from "@/lib/cms/frame";
 import { cn } from "cn";
 
@@ -343,7 +344,7 @@ function MediaSection({
                 <PosterPreview
                   src={poster.url}
                   videoId={
-                    isSeries
+                    isSeries || !streamThumbnailVideoId(poster.url)
                       ? null
                       : (mainVideo?.videoId ?? title.featureBunnyVideoId)
                   }
@@ -726,7 +727,11 @@ function EpisodeCard({
                 </div>
                 <PosterPreview
                   src={poster.url}
-                  videoId={video?.videoId ?? episode.bunnyVideoId}
+                  videoId={
+                    streamThumbnailVideoId(poster.url)
+                      ? (video?.videoId ?? episode.bunnyVideoId)
+                      : null
+                  }
                   className={cn(
                     "border-hairline w-full rounded-xl border object-cover",
                     frameAspectClass(orientation),
